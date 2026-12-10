@@ -79,6 +79,7 @@
 
   // ---------------------------------------------------------------- Errors from htmx
   document.body.addEventListener("htmx:responseError", (e) => {
+    if (e.detail.xhr.getResponseHeader("HX-Trigger")) return; // the server sent its own message
     const status = e.detail.xhr.status;
     const msg =
       status === 403 ? "You don't have permission to do that."

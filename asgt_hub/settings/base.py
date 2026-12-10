@@ -29,6 +29,8 @@ INSTALLED_APPS = [
     "apps.products",
     "apps.events",
     "apps.tasks",
+    "apps.integrations",
+    "apps.automations",
 ]
 
 MIDDLEWARE = [
@@ -103,6 +105,14 @@ CELERY_BROKER_URL = env("REDIS_URL", default="redis://redis:6379/0")
 CELERY_RESULT_BACKEND = None
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "check-overdue-tasks": {"task": "apps.automations.tasks.check_overdue_tasks", "schedule": 15 * 60},
+}
+
+# Fernet key used to encrypt integration credentials at rest.
+FIELD_ENCRYPTION_KEY = env("FIELD_ENCRYPTION_KEY", default="")
+# Retries for failed automation actions (exponential backoff, capped).
+AUTOMATION_MAX_RETRIES = env.int("AUTOMATION_MAX_RETRIES", default=5)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.SessionAuthentication"],

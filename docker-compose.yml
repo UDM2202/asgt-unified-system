@@ -1,5 +1,6 @@
 # Local development stack.  `docker compose up` then open http://localhost:8000
 x-app: &app
+  image: asgt-hub:dev  # one image shared by web, worker and beat
   build:
     context: .
     args:

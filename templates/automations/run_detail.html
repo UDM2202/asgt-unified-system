@@ -1,0 +1,75 @@
+{% extends "layouts/app.html" %}
+{% block title %}Run of {{ run.rule.name }}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'automations:run_list' %}" class="text-ink-muted hover:text-ink">Run history</a><span class="text-ink-faint">/</span><span class="font-medium truncate">{{ run.rule.name }}</span>{% endblock %}
+{% block header_actions %}
+{% if run.status == "failed" %}<button class="btn btn-secondary btn-sm" hx-post="{% url 'automations:run_retry' run.pk %}">Retry this run</button>{% endif %}
+{% endblock %}
+{% block content %}
+<div class="px-4 sm:px-6 py-6 space-y-8 max-w-4xl">
+  <div class="titleblock grid-cols-2 md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+    <div class="tb-cell col-span-2 md:col-span-1 border-b md:border-b-0 md:border-r">
+      <span class="tb-label">Rule</span>
+      <a href="{% url 'automations:rule_edit' run.rule.pk %}" class="tb-value font-medium hover:underline underline-offset-2">{{ run.rule.name }}</a>
+    </div>
+    <div class="tb-cell border-r"><span class="tb-label">Result</span><span class="tb-value">{% include "automations/_status.html" with status=run.status label=run.get_status_display %}</span></div>
+    <div class="tb-cell md:border-r"><span class="tb-label">Attempts</span><span class="tb-value num">{{ run.attempts }}</span></div>
+    <div class="tb-cell col-span-2 md:col-span-1 border-t md:border-t-0"><span class="tb-label">Started</span><span class="tb-value num" title="{{ run.created_at }}">{{ run.created_at|date:"j M Y, H:i:s" }}</span></div>
+  </div>
+
+  {% if run.error %}
+  <div class="rounded-md border border-danger/40 bg-danger/5 px-4 py-3 text-sm" role="alert">
+    <p class="font-medium text-danger">{% if run.status == "retrying" %}The last attempt failed. It will be retried automatically.{% else %}This run stopped with an error{% endif %}</p>
+    <p class="mt-1 font-mono text-xs text-ink break-words">{{ run.error }}</p>
+  </div>
+  {% endif %}
+
+  <section aria-labelledby="trigger-h">
+    <h2 id="trigger-h" class="text-sm font-medium mb-2">Triggered by</h2>
+    <div class="rounded-lg border border-line bg-surface px-4 py-3">
+      <p class="text-sm"><span class="font-medium">{{ run.rule.get_trigger_type_display }}</span> <span class="text-ink-muted">{{ summary }}</span></p>
+      <p class="mt-0.5 text-xs text-ink-faint">{{ run.event.created_at|date:"j M Y, H:i:s" }}{% if run.event.actor %}, by {{ run.event.actor.full_name }}{% endif %}{% if run.event.product %}, {{ run.event.product.name }}{% endif %}</p>
+      <details class="mt-2">
+        <summary class="cursor-pointer text-xs text-ink-muted hover:text-ink">Event data</summary>
+        <pre class="mt-2 max-h-72 overflow-auto rounded-md bg-sunken p-3 font-mono text-2xs leading-relaxed">{{ run.event.payload|pprint }}</pre>
+      </details>
+    </div>
+  </section>
+
+  <section aria-labelledby="cond-h">
+    <h2 id="cond-h" class="text-sm font-medium mb-2">Conditions</h2>
+    {% if conditions %}
+    <ul class="rounded-lg border border-line bg-surface divide-y divide-line">
+      {% for c in conditions %}
+      <li class="flex items-center gap-3 px-4 h-11 text-sm">
+        <span class="{% if c.matched %}text-s-done{% else %}text-danger{% endif %}" aria-label="{% if c.matched %}Matched{% else %}Didn't match{% endif %}">{% if c.matched %}{% icon "check" 14 %}{% else %}{% icon "x" 14 %}{% endif %}</span>
+        <span class="flex-1">{{ c.text }}</span>
+        <span class="text-xs text-ink-faint truncate max-w-56">Actual value: {{ c.actual|default_if_none:"none"|default:"empty" }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-sm text-ink-muted">None. This rule runs every time its trigger happens.</p>{% endif %}
+  </section>
+
+  <section aria-labelledby="actions-h">
+    <h2 id="actions-h" class="text-sm font-medium mb-2">Actions</h2>
+    {% if run.status == "skipped" %}<p class="text-sm text-ink-muted">Nothing ran because a condition didn't match.</p>
+    {% else %}
+    <ol class="rounded-lg border border-line bg-surface divide-y divide-line">
+      {% for step in steps %}
+      <li class="px-4 py-3">
+        <div class="flex items-center gap-3 text-sm">
+          <span class="text-xs text-ink-faint num w-4">{{ forloop.counter }}</span>
+          <span class="flex-1">{{ step.text }}</span>
+          {% if step.outcome.status == "ok" %}<span class="inline-flex items-center gap-1 text-xs text-s-done">{% icon "check" 12 %}Done</span>
+          {% elif step.outcome.status == "error" %}<span class="inline-flex items-center gap-1 text-xs text-danger">{% icon "x" 12 %}Failed</span>
+          {% else %}<span class="text-xs text-ink-faint">Didn't run</span>{% endif %}
+        </div>
+        {% if step.outcome.error %}<p class="mt-1.5 ml-7 font-mono text-xs text-danger break-words">{{ step.outcome.error }}</p>{% endif %}
+        {% if step.outcome.output %}<pre class="mt-1.5 ml-7 rounded-md bg-sunken px-3 py-2 font-mono text-2xs text-ink-muted overflow-auto">{{ step.outcome.output|pprint }}</pre>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

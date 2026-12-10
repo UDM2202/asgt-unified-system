@@ -113,5 +113,14 @@ class UserAccessForm(_AccessFields):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = User
-        fields = ["full_name"]
+        fields = ["full_name", "phone"]
         labels = {"full_name": "Full name"}
+        widgets = {"phone": forms.TextInput(attrs={"type": "tel", "placeholder": "+2348012345678"})}
+
+    def clean_phone(self):
+        import re
+
+        phone = re.sub(r"[\s()-]", "", self.cleaned_data.get("phone", ""))
+        if phone and not re.match(r"^\+[1-9]\d{7,14}$", phone):
+            raise forms.ValidationError("Use international format with the country code, like +2348012345678.")
+        return phone

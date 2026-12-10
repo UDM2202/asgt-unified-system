@@ -1,0 +1,22 @@
+{% extends "layouts/app.html" %}
+{% block title %}Integrations{% endblock %}
+{% block breadcrumbs %}<span class="font-medium">Integrations</span>{% endblock %}
+{% block content %}
+<div class="max-w-3xl px-4 sm:px-6 py-6 space-y-6">
+  <p class="text-sm text-ink-muted max-w-[60ch]">Connect the services automations can listen to and send through. Tokens and secrets are encrypted before they're stored, and can't be read back from this page.</p>
+  {% for card in cards %}{% include "integrations/_card.html" with provider=card.provider provider_label=card.provider_label description=card.description config=card.config form=card.form webhook_url=card.webhook_url deliveries=card.deliveries mock=card.mock %}{% endfor %}
+
+  <section class="rounded-lg border border-line bg-surface">
+    <header class="flex items-start gap-4 px-5 py-4">
+      <div class="flex-1">
+        <h2 class="font-medium">Email</h2>
+        <p class="mt-0.5 text-sm text-ink-muted">Automations and notifications send email through the SMTP server set in <code class="font-mono text-xs">EMAIL_URL</code>.</p>
+      </div>
+      <span class="chip">{{ email.backend|upper }}{% if email.host %} {{ email.host }}{% endif %}</span>
+    </header>
+    <div class="flex justify-end px-5 py-3 border-t border-line bg-canvas rounded-b-lg">
+      <button class="btn btn-secondary btn-sm" hx-post="{% url 'integrations:test' 'email' %}" hx-swap="none">Send me a test email</button>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -9,3 +9,4 @@ CELERY_TASK_ALWAYS_EAGER = True
 CELERY_TASK_EAGER_PROPAGATES = True
 MEDIA_ROOT = tempfile.mkdtemp(prefix="asgt-test-media-")
 SITE_URL = "http://testserver"
+FIELD_ENCRYPTION_KEY = "Qn3aJ2cJ2wQ8mYb0m8q6vYy1oQzv9m3mX5u8C1n2b3E="

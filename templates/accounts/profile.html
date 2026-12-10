@@ -11,6 +11,7 @@
     <form method="post" class="space-y-4">
       {% csrf_token %}
       {% include "components/field.html" with field=form.full_name %}
+      {% include "components/field.html" with field=form.phone %}
       <div>
         <span class="field-label">Email</span>
         <p class="text-sm">{{ request.user.email }}</p>

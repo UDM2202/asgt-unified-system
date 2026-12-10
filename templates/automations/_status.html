@@ -1,0 +1,4 @@
+{% if status == "succeeded" %}<span class="inline-flex items-center gap-1.5 text-s-done">{% icon "check" 14 %}{{ label }}</span>
+{% elif status == "failed" %}<span class="inline-flex items-center gap-1.5 text-danger">{% icon "x" 14 %}{{ label }}</span>
+{% elif status == "retrying" or status == "running" or status == "pending" %}<span class="inline-flex items-center gap-1.5 text-s-progress">{% icon "clock" 14 %}{{ label }}</span>
+{% else %}<span class="inline-flex items-center gap-1.5 text-ink-faint">{{ label }}</span>{% endif %}

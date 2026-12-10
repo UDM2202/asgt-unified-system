@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}{% load static %}
+{% block title %}{% if rule %}Edit {{ rule.name }}{% else %}New rule{% endif %}{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'automations:rule_list' %}" class="text-ink-muted hover:text-ink">Automations</a><span class="text-ink-faint">/</span><span class="font-medium truncate">{% if rule %}{{ rule.name }}{% else %}New rule{% endif %}</span>{% endblock %}
+{% block content %}
+{{ meta|json_script:"rule-meta" }}
+<form method="post" id="rule-form" class="px-4 sm:px-6 py-6 grid lg:grid-cols-[minmax(0,1fr)_17rem] gap-x-10 gap-y-6 max-w-6xl" novalidate>
+  {% csrf_token %}
+  {{ form.conditions_json }}{{ form.actions_json }}
+  <div class="min-w-0 space-y-8">
+    {% include "components/form_errors.html" %}
+    <div class="grid sm:grid-cols-[minmax(0,1fr)_16rem] gap-4">
+      {% include "components/field.html" with field=form.name label="Rule name" %}
+      {% include "components/field.html" with field=form.trigger_type %}
+    </div>
+    {% include "components/field.html" with field=form.description %}
+
+    <section aria-labelledby="conditions-h">
+      <div class="flex items-baseline justify-between mb-2">
+        <h2 id="conditions-h" class="text-sm font-medium">Only if</h2>
+        <span class="text-xs text-ink-faint">All conditions must match. Leave empty to run every time.</span>
+      </div>
+      <div id="conditions" class="space-y-2"></div>
+      <button type="button" class="btn btn-ghost btn-sm mt-2 -ml-2" data-add-condition>{% icon "plus" 14 %} Add condition</button>
+    </section>
+
+    <section aria-labelledby="actions-h">
+      <div class="flex items-baseline justify-between mb-2">
+        <h2 id="actions-h" class="text-sm font-medium">Then</h2>
+        <span class="text-xs text-ink-faint">Actions run in order. If one fails, the rest wait for the retry.</span>
+      </div>
+      <ol id="actions" class="space-y-3"></ol>
+      <button type="button" class="btn btn-ghost btn-sm mt-2 -ml-2" data-add-action>{% icon "plus" 14 %} Add action</button>
+    </section>
+
+    <div class="flex items-center gap-3 pt-4 border-t border-line">
+      <label class="flex items-center gap-2 text-sm">{{ form.is_active|control }} Turned on</label>
+      <span class="flex-1"></span>
+      {% if rule %}
+      <button type="submit" form="delete-rule" class="btn btn-danger" onclick="return confirm('Delete this rule? Its run history goes too.')">Delete rule</button>
+      {% endif %}
+      <a href="{% url 'automations:rule_list' %}" class="btn btn-ghost">Cancel</a>
+      <button class="btn btn-primary">Save rule</button>
+    </div>
+  </div>
+
+  <aside class="lg:sticky lg:top-20 self-start">
+    <div class="rounded-lg border border-line bg-surface">
+      <h2 class="px-4 h-10 flex items-center border-b border-line text-sm font-medium">Values for messages</h2>
+      <div class="px-4 py-3 space-y-3 text-xs text-ink-muted">
+        <p>Use these in titles and messages. Click one to copy it.</p>
+        <ul id="template-vars" class="flex flex-wrap gap-1"></ul>
+        <p>Example: <code class="font-mono text-ink">{% templatetag openvariable %} task.key {% templatetag closevariable %} is overdue</code></p>
+      </div>
+    </div>
+  </aside>
+</form>
+{% if rule %}<form id="delete-rule" method="post" action="{% url 'automations:rule_delete' rule.pk %}">{% csrf_token %}</form>{% endif %}
+<script src="{% static 'js/rules.js' %}" defer></script>
+{% endblock %}

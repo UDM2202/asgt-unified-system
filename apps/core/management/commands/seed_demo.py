@@ -15,6 +15,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.accounts.models import Role, User
+from apps.automations.models import AutomationRule, AutomationRun, Trigger
 from apps.core.models import AuditLog, Notification
 from apps.events.models import Event
 from apps.products.models import Product
@@ -110,6 +111,7 @@ class Command(BaseCommand):
             people = self._people(password)
             labels = {name: Label.objects.get_or_create(name=name, defaults={"color": c})[0] for name, c in LABELS}
             projects = self._projects(people)
+            self._rules(people)
             self._tasks(people, labels, projects)
 
         self.stdout.write(self.style.SUCCESS("Demo data ready. Log in with any of these:"))
@@ -117,6 +119,8 @@ class Command(BaseCommand):
             self.stdout.write(f"  {key + '@' + DEMO_DOMAIN:<28} {role.label:<8} password: {password}")
 
     def _reset(self):
+        AutomationRun.objects.all().delete()
+        AutomationRule.objects.all().delete()
         Task.objects.all().delete()
         Project.objects.all().delete()
         Label.objects.all().delete()
@@ -124,6 +128,36 @@ class Command(BaseCommand):
         Event.objects.all()._raw_delete(Event.objects.db)  # events are append-only; bypass for a reset
         AuditLog.objects.all().delete()
         User.objects.filter(email__endswith=f"@{DEMO_DOMAIN}").delete()
+
+    def _rules(self, people):
+        """Example rules. They run while the demo tasks are created, so run history has entries."""
+        AutomationRule.objects.create(
+            name="Hand reviews to Tunde",
+            trigger_type=Trigger.TASK_STATUS_CHANGED,
+            conditions=[{"field": "to_status", "op": "equals", "value": "in_review"},
+                        {"field": "task.product", "op": "equals", "value": "sdh"}],
+            actions=[{"type": "assign_user", "params": {"assignee": people["manager"].handle}}],
+            created_by=people["admin"],
+        )
+        AutomationRule.objects.create(
+            name="Email the assignee when a task is overdue",
+            trigger_type=Trigger.TASK_OVERDUE,
+            actions=[{"type": "send_email", "params": {
+                "to": "assignee",
+                "subject": "{{ task.key }} is {{ days_overdue }} day{{ days_overdue|pluralize }} overdue",
+                "body": "{{ task.title }} was due on {{ task.due_date }}.\n\n{{ task.url }}",
+            }}],
+            created_by=people["admin"],
+        )
+        AutomationRule.objects.create(
+            name="Urgent tasks to Slack",
+            trigger_type=Trigger.TASK_CREATED,
+            conditions=[{"field": "task.priority", "op": "equals", "value": "urgent"}],
+            actions=[{"type": "send_slack", "params": {"channel": "#dev", "message": "Urgent: {{ task.key }} {{ task.title }}\n{{ task.url }}"}}],
+            is_active=False,
+            description="Turn on once Slack is connected under Integrations.",
+            created_by=people["admin"],
+        )
 
     def _people(self, password):
         people = {}

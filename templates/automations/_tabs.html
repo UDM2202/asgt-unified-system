@@ -1,0 +1,4 @@
+<div class="flex items-center gap-1 border-b border-line">
+  <a href="{% url 'automations:rule_list' %}" class="inline-flex items-center h-9 px-2.5 -mb-px border-b-2 text-sm {% if tab == 'rules' %}border-ink text-ink font-medium{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}">Rules</a>
+  <a href="{% url 'automations:run_list' %}" class="inline-flex items-center h-9 px-2.5 -mb-px border-b-2 text-sm {% if tab == 'runs' %}border-ink text-ink font-medium{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}">Run history</a>
+</div>

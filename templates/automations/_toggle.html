@@ -1,0 +1,5 @@
+<button type="button" role="switch" aria-checked="{{ rule.is_active|yesno:'true,false' }}" aria-label="Turn {{ rule.name }} {{ rule.is_active|yesno:'off,on' }}"
+        hx-post="{% url 'automations:rule_toggle' rule.pk %}" hx-swap="outerHTML"
+        class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors {% if rule.is_active %}bg-mark{% else %}bg-line-strong{% endif %}">
+  <span class="inline-block size-4 rounded-full bg-white shadow-sm transition-transform {% if rule.is_active %}translate-x-4.5{% else %}translate-x-0.5{% endif %}"></span>
+</button>

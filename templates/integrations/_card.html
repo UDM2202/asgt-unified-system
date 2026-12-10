@@ -1,0 +1,62 @@
+<section id="card-{{ provider }}" class="rounded-lg border border-line bg-surface">
+  <form hx-post="{% url 'integrations:save' provider %}" hx-target="#card-{{ provider }}" hx-swap="outerHTML" novalidate autocomplete="off">
+    <header class="flex items-start gap-4 px-5 py-4 border-b border-line">
+      <div class="flex-1">
+        <h2 class="font-medium">{{ provider_label }}</h2>
+        <p class="mt-0.5 text-sm text-ink-muted">{{ description }}</p>
+      </div>
+      {% if config.is_active %}
+        {% if provider == "whatsapp" and mock %}<span class="chip !border-s-progress/50 !text-s-progress">On, test mode</span>
+        {% else %}<span class="chip !border-s-done/50 !text-s-done">On</span>{% endif %}
+      {% elif config %}<span class="chip">Off</span>
+      {% else %}<span class="chip">Not set up</span>{% endif %}
+    </header>
+
+    <div class="px-5 py-5 space-y-4">
+      {% include "components/form_errors.html" %}
+
+      {% if provider == "github" %}
+      <div class="titleblock grid-cols-[8rem_minmax(0,1fr)] text-sm">
+        <div class="tb-cell border-r border-b text-ink-muted">Payload URL</div>
+        <div class="tb-cell border-b"><code class="font-mono text-xs break-all select-all">{{ webhook_url }}</code></div>
+        <div class="tb-cell border-r border-b text-ink-muted">Content type</div>
+        <div class="tb-cell border-b"><code class="font-mono text-xs">application/json</code></div>
+        <div class="tb-cell border-r text-ink-muted">Events</div>
+        <div class="tb-cell">Issues and Pull requests</div>
+      </div>
+      <p class="field-help -mt-2">In GitHub: repository Settings, Webhooks, Add webhook. Use these values and the secret below.</p>
+      {% endif %}
+
+      {% for field in form %}
+        {% if field.name != "is_active" %}{% include "components/field.html" with field=field hide_optional=True %}{% endif %}
+      {% endfor %}
+
+      <label class="flex items-center gap-2.5 text-sm pt-1">
+        {{ form.is_active|control }} <span>Turn on {{ provider_label }}</span>
+      </label>
+
+      {% if provider == "github" and deliveries %}
+      <div>
+        <p class="field-label">Recent deliveries</p>
+        <ul class="rounded-md border border-line divide-y divide-line text-xs">
+          {% for d in deliveries %}
+          <li class="flex items-center gap-3 px-3 h-8"><span class="font-mono text-ink-muted">{{ d.event_name }}</span><span class="flex-1 truncate text-ink-faint font-mono">{{ d.delivery_id }}</span><span class="text-ink-faint">{{ d.received_at|timesince }} ago</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+
+    <footer class="flex flex-wrap items-center gap-2 px-5 py-3 border-t border-line bg-canvas rounded-b-lg">
+      {% if config.is_active and provider == "slack" %}
+      <button type="button" class="btn btn-secondary btn-sm" hx-post="{% url 'integrations:test' 'slack' %}" hx-swap="none">Send a test message</button>
+      {% elif config.is_active and provider == "whatsapp" %}
+      <input type="tel" name="to" form="wa-test" placeholder="+2348012345678" class="input !h-7 !w-44 text-xs" aria-label="Test number">
+      <button type="submit" form="wa-test" class="btn btn-secondary btn-sm">Send a test message</button>
+      {% endif %}
+      <span class="flex-1"></span>
+      <button class="btn btn-primary btn-sm">Save {{ provider_label }} settings</button>
+    </footer>
+  </form>
+  {% if provider == "whatsapp" %}<form id="wa-test" hx-post="{% url 'integrations:test' 'whatsapp' %}" hx-swap="none"></form>{% endif %}
+</section>

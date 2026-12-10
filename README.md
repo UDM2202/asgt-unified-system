@@ -56,6 +56,8 @@ All configuration comes from `.env` (see `.env.example`).
 | `DEFAULT_FROM_EMAIL`   | Sender for outgoing email.                                          |
 | `MAX_UPLOAD_MB`        | Largest file people can attach to a task (default 10).              |
 | `DOMAIN`               | Production only: the domain Caddy gets an HTTPS certificate for.    |
+| `FIELD_ENCRYPTION_KEY` | Fernet key that encrypts integration tokens. Required. Generate with the command in `.env.example`. Changing it makes saved tokens unreadable; re-enter them. |
+| `AUTOMATION_MAX_RETRIES` | How many times a failing automation retries before giving up (default 5). |
 
 ## Deploy to a VPS
 
@@ -71,6 +73,37 @@ database in `pgdata`; back both up.
 
 The compiled CSS (`static/dist/app.css`) is committed, so the server doesn't need Node. Run `npm run css:build`
 and commit the result whenever you change templates or `assets/app.css`.
+
+## Automations and integrations
+
+Admins and managers build rules under **Automations**: a trigger, optional conditions, then actions that run in
+order. Every run is logged under **Run history**, including runs skipped because a condition didn't match.
+
+- Triggers: task created, task status changed, task overdue (checked every 15 minutes by Celery beat, once per
+  task per due date), GitHub issue opened, GitHub pull request merged.
+- Actions: create a task, change status, assign someone, post to Slack, send a WhatsApp message, send an email.
+  Titles and messages accept values like `{{ task.key }}`; the builder lists the ones available per trigger.
+- A merged pull request can change the status of every task whose key (`LCE-12`) appears in its title, body or
+  branch.
+- Network failures and 5xx/429 responses retry with backoff (30s, 1m, 2m, ... up to 30m). Actions that already
+  worked aren't repeated. Configuration errors fail straight away; fix them and press **Retry this run**.
+- Changes made by an automation never trigger other automations, so rules can't loop.
+
+Admins connect services under **Integrations**. Tokens are encrypted in the database and never shown again.
+
+- **GitHub:** in the repository go to Settings, Webhooks, Add webhook. Use the payload URL shown on the page,
+  content type `application/json`, the same secret you saved in the hub, and the Issues and Pull requests
+  events. Requests with a bad signature are rejected, and redeliveries are ignored. Map each `owner/repo` to a
+  product so its events land in the right place. For local testing, expose port 8000 with a tunnel.
+- **Slack:** either an incoming webhook URL (posts to one channel) or a bot token `xoxb-...` with the
+  `chat:write` scope plus a default channel.
+- **WhatsApp:** starts in mock mode, which logs messages instead of sending them. For live mode, add the phone
+  number ID and a permanent access token from the Meta WhatsApp Cloud API. Free-form text only reaches people
+  who messaged the business in the last 24 hours; use an approved template otherwise. People add their
+  WhatsApp number on their profile.
+- **Email** uses the SMTP settings above. In development, Mailpit at http://localhost:8025 catches everything.
+
+`seed_demo` creates three example rules.
 
 ## What's in Phase 1
 

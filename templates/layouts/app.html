@@ -30,6 +30,10 @@
           {% icon "users" %} Team
           {% if pending_signups %}<span class="ml-auto chip !bg-mark !text-on-mark !border-transparent num">{{ pending_signups }}</span>{% endif %}
         </a>
+        <a href="{% url 'automations:rule_list' %}" class="nav-link" {% if nav_section == 'automations' %}aria-current="page"{% endif %}>{% icon "bolt" %} Automations</a>
+        {% endif %}
+        {% if is_admin %}
+        <a href="{% url 'integrations:index' %}" class="nav-link" {% if nav_section == 'integrations' %}aria-current="page"{% endif %}>{% icon "plug" %} Integrations</a>
         {% endif %}
       </div>
 

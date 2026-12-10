@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}
+{% block title %}Automations{% endblock %}
+{% block breadcrumbs %}<span class="font-medium">Automations</span>{% endblock %}
+{% block header_actions %}<a href="{% url 'automations:rule_create' %}" class="btn btn-secondary">{% icon "plus" 14 %} New rule</a>{% endblock %}
+{% block content %}
+<div class="px-4 sm:px-6 py-5 space-y-5 max-w-5xl">
+  {% include "automations/_tabs.html" with tab="rules" %}
+  {% if rules %}
+  <ul class="rounded-lg border border-line bg-surface divide-y divide-line">
+    {% for r in rules %}
+    <li class="flex items-start gap-4 px-4 py-4">
+      <div class="pt-0.5">{% include "automations/_toggle.html" with rule=r %}</div>
+      <div class="min-w-0 flex-1">
+        <a href="{% url 'automations:rule_edit' r.pk %}" class="font-medium hover:underline underline-offset-2">{{ r.name }}</a>
+        <p class="mt-1 text-sm text-ink-muted">
+          {{ r.get_trigger_type_display }}{% for c in r.condition_text %}<span class="text-ink-faint">{% if forloop.first %}, if {% else %} and {% endif %}</span>{{ c }}{% endfor %}
+        </p>
+        <ol class="mt-2 flex flex-wrap gap-1.5">
+          {% for a in r.action_text %}<li class="chip h-6 px-2 text-xs"><span class="text-ink-faint num">{{ forloop.counter }}</span>{{ a }}</li>{% endfor %}
+        </ol>
+      </div>
+      <div class="hidden sm:block text-right text-xs text-ink-faint shrink-0 w-36">
+        {% if r.last_run %}<a href="{% url 'automations:run_list' %}?rule={{ r.pk }}" class="hover:text-ink">Last ran {{ r.last_run|timesince }} ago</a>{% else %}Hasn't run yet{% endif %}
+        {% if r.failed_count %}<a href="{% url 'automations:run_list' %}?rule={{ r.pk }}&status=failed" class="block mt-0.5 text-danger num">{{ r.failed_count }} failed run{{ r.failed_count|pluralize }}</a>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="rounded-lg border border-dashed border-line-strong px-6 py-14 text-center">
+    <p class="font-medium">No rules yet</p>
+    <p class="mt-1 text-sm text-ink-muted max-w-md mx-auto">A rule does something when a task changes or GitHub sends an update. For example: when an urgent bug is created, post it to Slack.</p>
+    <a href="{% url 'automations:rule_create' %}" class="btn btn-primary mt-5">{% icon "plus" 14 %} New rule</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

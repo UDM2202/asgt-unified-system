@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ASGT Hub: an internal ops tool (tasks, automation, reporting) for ASGT's products SDH (Sphere Design Hub) and PREP J.
-Phase 1 (foundation and tasks) is built. Phase 2 is automations and integrations; Phase 3 is the dashboard and reporting.
+Phase 1 (foundation and tasks) and Phase 2 (automations and integrations) are built. Phase 3 is the dashboard and reporting.
 
 ## Commands
 
@@ -24,8 +24,16 @@ The network on the dev machine is slow. Avoid adding Docker images or big packag
 - `apps/accounts`: custom `User` (email login, `role`, `handle` for @mentions, `products` M2M, `approved_at`).
   `permissions.py` holds the role rules.
 - `apps/products`: `Product` (SDH, PREP J, Internal are created by a data migration).
-- `apps/events`: append-only `Event` plus `services.emit()`, which sends the `event_recorded` signal (the hook
-  for Phase 2 automations).
+- `apps/events`: append-only `Event` plus `services.emit()`, which sends the `event_recorded` signal.
+  `current_automation_run` (a ContextVar) tags events emitted during a run with `via_automation`.
+- `apps/integrations`: `IntegrationConfig` (one per provider, Fernet-encrypted `credentials`, via `crypto.py`),
+  `WebhookDelivery` (dedupe), `clients.py` (Slack, WhatsApp mock/Cloud, email; raise `TransientError` to retry
+  or `PermanentError` to fail), `github.py` (HMAC-verified webhook at `/hooks/github/`).
+- `apps/automations`: `AutomationRule` (trigger, conditions JSON, actions JSON) and `AutomationRun` (one per
+  rule and event). `engine.py` builds the context and evaluates conditions; `actions.py` declares each action's
+  params and runner; `tasks.py` has `dispatch_event`, `execute_run` (per-action results, backoff retries) and
+  `check_overdue_tasks` (beat, every 15 min). `signals.py` ignores `via_automation` events to prevent loops.
+  The rule builder is `static/js/rules.js`, fed by `_builder_meta()` in views via `json_script`.
 - `apps/tasks`: `Project`, `Task`, `Label`, `Comment`, `Attachment`. `services.py` performs every write,
   `permissions.py` decides access, `queries.py` handles filtering and the activity timeline.
 - `templates/`: `base.html`, `layouts/{app,auth}.html`, `components/`, with one folder per app. Partials start with `_`.
@@ -45,7 +53,11 @@ The network on the dev machine is slow. Avoid adding Docker images or big packag
   Toasts go through the `HX-Trigger` "toast" event (`core.http.with_toast`).
 - Emails are sent through the Celery task `core.tasks.send_email`, queued with `transaction.on_commit`.
 - Attachments are served only through a permission-checked view, never from a public media URL.
-- Secrets live only in `.env`. Phase 2 integration tokens must be encrypted at rest.
+- Secrets live only in `.env`. Integration tokens are encrypted at rest and never rendered back or audited.
+- Adding an action: declare it in `actions.ACTIONS` with `Param`s and a runner; the builder and validation
+  pick it up. Adding a trigger: an `EventType`, a `Trigger` choice and its `engine.FIELDS` entry.
+- web, worker and beat share one image (`asgt-hub:dev`); rebuild with `docker compose build web` after
+  changing requirements.
 
 ## UI rules (the user cares a lot about this)
 

@@ -19,6 +19,10 @@ class EventType:
     USER_INVITED = "user.invited"
     USER_SIGNED_UP = "user.signed_up"
     USER_APPROVED = "user.approved"
+    TASK_OVERDUE = "task.overdue"
+    GITHUB_ISSUE_OPENED = "github.issue_opened"
+    GITHUB_PR_MERGED = "github.pr_merged"
+    WEBHOOK_RECEIVED = "webhook.received"
 
 
 class AppendOnlyError(Exception):

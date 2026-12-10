@@ -47,6 +47,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     handle = models.SlugField(
         max_length=40, unique=True, help_text="Used for @mentions. Generated from the email address."
     )
+    phone = models.CharField(
+        "WhatsApp number", max_length=20, blank=True, help_text="International format, like +2348012345678."
+    )
     products = models.ManyToManyField(
         "products.Product", blank=True, related_name="members", help_text="Products this person can see."
     )

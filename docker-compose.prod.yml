@@ -1,6 +1,7 @@
 # Production on a single VPS:  docker compose -f docker-compose.prod.yml up -d --build
 # Caddy terminates HTTPS (free Let's Encrypt certificates) and proxies to gunicorn.
 x-app: &app
+  image: asgt-hub:prod
   build: .
   env_file: .env
   environment:

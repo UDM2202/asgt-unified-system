@@ -72,7 +72,11 @@ def update_project(actor, project, form):
 # --------------------------------------------------------------------------- Tasks
 
 
-def _task_payload(task, **extra):
+def actor_name(actor):
+    return actor.full_name if actor else "An automation"
+
+
+def task_payload(task, **extra):
     return {
         "task_id": str(task.pk),
         "key": task.key,
@@ -96,11 +100,11 @@ def _notify_assignee(actor, task):
             task.assignee,
             actor=actor,
             kind=Notification.Kind.ASSIGNED,
-            text=f"{actor.full_name} assigned you {task.key}: {task.title}",
+            text=f"{actor_name(actor)} assigned you {task.key}: {task.title}",
             url=task.get_absolute_url(),
             email_subject=f"[{task.key}] {task.title}",
             email_body=(
-                f"{actor.full_name} assigned you a task.\n\n{task.key}: {task.title}\n"
+                f"{actor_name(actor)} assigned you a task.\n\n{task.key}: {task.title}\n"
                 f"Due: {task.due_date or 'no date'}\n\n{settings.SITE_URL}{task.get_absolute_url()}\n"
             ),
         )
@@ -123,9 +127,9 @@ def create_task(actor, *, labels=None, **fields):
         task.labels.set(labels)
 
     audit.record(actor, "create", task, after=audit.snapshot(task, TASK_FIELDS))
-    emit(EventType.TASK_CREATED, actor=actor, product=project.product, **_task_payload(task))
+    emit(EventType.TASK_CREATED, actor=actor, product=project.product, **task_payload(task))
     if task.assignee_id:
-        emit(EventType.TASK_ASSIGNED, actor=actor, product=project.product, **_task_payload(task))
+        emit(EventType.TASK_ASSIGNED, actor=actor, product=project.product, **task_payload(task))
         _notify_assignee(actor, task)
     return task
 
@@ -157,21 +161,21 @@ def update_task(actor, task, *, labels=None, **changes):
         EventType.TASK_UPDATED,
         actor=actor,
         product=product,
-        **_task_payload(task, changes={k: {"from": before[k], "to": after[k]} for k in changed}),
+        **task_payload(task, changes={k: {"from": before[k], "to": after[k]} for k in changed}),
     )
     if "status" in changed:
         emit(
             EventType.TASK_STATUS_CHANGED,
             actor=actor,
             product=product,
-            **_task_payload(task, from_status=old_status, to_status=task.status),
+            **task_payload(task, from_status=old_status, to_status=task.status),
         )
     if "assignee" in changed:
         emit(
             EventType.TASK_ASSIGNED,
             actor=actor,
             product=product,
-            **_task_payload(task, previous_assignee_id=str(old_assignee) if old_assignee else None),
+            **task_payload(task, previous_assignee_id=str(old_assignee) if old_assignee else None),
         )
         _notify_assignee(actor, task)
     return task, changed
@@ -194,7 +198,7 @@ def move_task(actor, task, status, ordered_ids):
 @transaction.atomic
 def delete_task(actor, task):
     audit.record(actor, "delete", task, before=audit.snapshot(task, TASK_FIELDS))
-    emit(EventType.TASK_DELETED, actor=actor, product=task.project.product, **_task_payload(task))
+    emit(EventType.TASK_DELETED, actor=actor, product=task.project.product, **task_payload(task))
     for attachment in Attachment.objects.filter(task__in=[task, *task.subtasks.all()]):
         attachment.file.delete(save=False)
     task.delete()
@@ -223,7 +227,7 @@ def add_comment(actor, task, body):
         EventType.COMMENT_ADDED,
         actor=actor,
         product=task.project.product,
-        **_task_payload(task, comment_id=str(comment.pk), mentioned_ids=[str(u.pk) for u in mentioned]),
+        **task_payload(task, comment_id=str(comment.pk), mentioned_ids=[str(u.pk) for u in mentioned]),
     )
     url = f"{task.get_absolute_url()}#comment-{comment.pk}"
     for person in mentioned:
@@ -290,7 +294,7 @@ def add_attachment(actor, task, upload):
         EventType.ATTACHMENT_ADDED,
         actor=actor,
         product=task.project.product,
-        **_task_payload(task, attachment_id=str(attachment.pk), name=attachment.name),
+        **task_payload(task, attachment_id=str(attachment.pk), name=attachment.name),
     )
     return attachment
 

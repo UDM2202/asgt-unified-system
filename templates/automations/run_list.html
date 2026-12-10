@@ -1,0 +1,50 @@
+{% extends "layouts/app.html" %}
+{% block title %}Run history{% endblock %}
+{% block breadcrumbs %}<a href="{% url 'automations:rule_list' %}" class="text-ink-muted hover:text-ink">Automations</a><span class="text-ink-faint">/</span><span class="font-medium">Run history</span>{% endblock %}
+{% block content %}
+<div class="px-4 sm:px-6 py-5 space-y-4 max-w-6xl">
+  {% include "automations/_tabs.html" with tab="runs" %}
+  <form class="flex flex-wrap items-center gap-2" method="get" hx-get="{% url 'automations:run_list' %}" hx-trigger="change" hx-target="body" hx-push-url="true">
+    <select name="rule" class="select !w-auto" aria-label="Rule">
+      <option value="">All rules</option>
+      {% for r in rules %}<option value="{{ r.pk }}" {% if rule_id == r.pk|stringformat:'s' %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+    </select>
+    <select name="status" class="select !w-auto" aria-label="Status">
+      <option value="">Any result</option>
+      <option value="problems" {% if status == "problems" %}selected{% endif %}>Failed or retrying</option>
+      {% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+  </form>
+
+  {% if page.object_list %}
+  <div class="overflow-x-auto rounded-lg border border-line bg-surface">
+    <table class="table">
+      <thead><tr><th>When</th><th>Rule</th><th>Triggered by</th><th>Result</th><th class="text-right">Attempts</th></tr></thead>
+      <tbody>
+        {% for run in page.object_list %}
+        <tr class="cursor-pointer" onclick="location.href='{% url 'automations:run_detail' run.pk %}'">
+          <td class="whitespace-nowrap text-ink-muted text-xs num" title="{{ run.created_at }}">{{ run.created_at|date:"j M, H:i" }}</td>
+          <td class="whitespace-nowrap"><a href="{% url 'automations:run_detail' run.pk %}" class="font-medium hover:underline underline-offset-2">{{ run.rule.name }}</a></td>
+          <td class="max-w-0 w-full"><span class="block truncate text-ink-muted">{{ run.summary }}</span></td>
+          <td class="whitespace-nowrap">{% include "automations/_status.html" with status=run.status label=run.get_status_display %}</td>
+          <td class="text-right num text-ink-muted">{{ run.attempts }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+  <div class="flex justify-end gap-1 text-xs">
+    {% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="{% query page=page.previous_page_number %}">Previous</a>{% endif %}
+    <span class="num px-2 self-center text-ink-muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn btn-ghost btn-sm" href="{% query page=page.next_page_number %}">Next</a>{% endif %}
+  </div>
+  {% endif %}
+  {% else %}
+  <div class="rounded-lg border border-dashed border-line-strong px-6 py-14 text-center">
+    <p class="font-medium">No runs to show</p>
+    <p class="mt-1 text-sm text-ink-muted">Runs appear here each time an active rule's trigger happens, including ones skipped because a condition didn't match.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
