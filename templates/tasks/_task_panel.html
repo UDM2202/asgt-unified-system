@@ -1,0 +1,72 @@
+{# Task properties as a drawing title block. Each control saves on change. #}
+{% with ghost="!h-7 !border-transparent !bg-transparent hover:!border-line-strong focus:!border-ink !pl-1.5 -ml-1.5 !w-[calc(100%+0.375rem)]" %}
+<aside id="task-panel" class="titleblock grid-cols-2" aria-label="Task details">
+  <div class="tb-cell col-span-2 border-b flex items-center justify-between">
+    <span><span class="tb-label">Task</span><span class="font-mono text-sm">{{ task.key }}</span></span>
+    {% if task.is_overdue %}<span class="chip !text-danger !border-danger/40">Overdue</span>{% endif %}
+  </div>
+
+  {% if can_edit %}
+  <form class="contents" hx-post="{% url 'tasks:task_update_field' task.key 'status' %}" hx-trigger="change" hx-target="#task-panel" hx-swap="outerHTML">
+    <label class="tb-cell border-r border-b"><span class="tb-label">Status</span>
+      <select name="status" class="select text-sm {{ ghost }}">{% for v, l in statuses %}<option value="{{ v }}" {% if v == task.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    </label>
+  </form>
+  <form class="contents" hx-post="{% url 'tasks:task_update_field' task.key 'priority' %}" hx-trigger="change" hx-target="#task-panel" hx-swap="outerHTML">
+    <label class="tb-cell border-b"><span class="tb-label">Priority</span>
+      <select name="priority" class="select text-sm {{ ghost }}">{% for v, l in priorities %}<option value="{{ v }}" {% if v == task.priority %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    </label>
+  </form>
+  <form class="contents" hx-post="{% url 'tasks:task_update_field' task.key 'assignee' %}" hx-trigger="change" hx-target="#task-panel" hx-swap="outerHTML">
+    <label class="tb-cell col-span-2 border-b"><span class="tb-label">Assignee</span>
+      <span class="flex items-center gap-2">{% avatar task.assignee 22 %}
+      <select name="assignee" class="select text-sm {{ ghost }}"><option value="">Unassigned</option>{% for p in people %}<option value="{{ p.pk }}" {% if p.pk == task.assignee_id %}selected{% endif %}>{{ p.full_name }}</option>{% endfor %}</select></span>
+    </label>
+  </form>
+  <form class="contents" hx-post="{% url 'tasks:task_update_field' task.key 'due_date' %}" hx-trigger="change" hx-target="#task-panel" hx-swap="outerHTML">
+    <label class="tb-cell border-r border-b"><span class="tb-label">Due date</span>
+      <input type="date" name="due_date" value="{{ task.due_date|date:'Y-m-d' }}" class="input text-sm num {{ ghost }} {% if task.is_overdue %}!text-danger{% endif %}">
+    </label>
+  </form>
+  <form class="contents" hx-post="{% url 'tasks:task_update_field' task.key 'estimate_hours' %}" hx-trigger="change" hx-target="#task-panel" hx-swap="outerHTML">
+    <label class="tb-cell border-b"><span class="tb-label">Estimate (hours)</span>
+      <input type="number" step="0.5" min="0" name="estimate_hours" value="{{ task.estimate_hours|default_if_none:''|floatformat:'-1' }}" placeholder="None" class="input text-sm num {{ ghost }}">
+    </label>
+  </form>
+  <div class="tb-cell col-span-2 border-b">
+    <span class="tb-label">Labels</span>
+    <details class="relative" data-menu>
+      <summary class="list-none cursor-pointer flex flex-wrap gap-1 min-h-7 items-center rounded-md -ml-1.5 px-1.5 hover:bg-sunken [&::-webkit-details-marker]:hidden">
+        {% for l in task.labels.all %}<span class="chip"><span class="size-1.5 rounded-full" style="background:{{ l.color }}"></span>{{ l.name }}</span>{% empty %}<span class="text-sm text-ink-faint">None</span>{% endfor %}
+      </summary>
+      <form class="menu left-0 mt-1 max-h-64 overflow-y-auto" hx-post="{% url 'tasks:task_update_field' task.key 'labels' %}" hx-trigger="change" hx-target="#task-panel" hx-swap="outerHTML">
+        {% with chosen=task.labels.all %}
+        {% for l in labels %}
+        <label class="menu-item cursor-pointer"><input type="checkbox" class="checkbox" name="labels" value="{{ l.pk }}" {% if l in chosen %}checked{% endif %}>
+          <span class="size-2 rounded-full" style="background:{{ l.color }}"></span>{{ l.name }}</label>
+        {% empty %}<p class="px-2 py-1.5 text-xs text-ink-faint">No labels yet.{% if is_manager %} <a class="underline" href="{% url 'tasks:label_list' %}">Create one</a>{% endif %}</p>{% endfor %}
+        {% endwith %}
+      </form>
+    </details>
+  </div>
+  <form class="contents" hx-post="{% url 'tasks:task_update_field' task.key 'external_ref' %}" hx-trigger="change" hx-target="#task-panel" hx-swap="outerHTML">
+    <label class="tb-cell col-span-2 border-b"><span class="tb-label flex justify-between">External link
+      {% if task.external_ref %}<a href="{{ task.external_ref }}" target="_blank" rel="noopener" class="text-ink-muted hover:text-ink inline-flex items-center gap-1">Open {% icon "external" 11 %}</a>{% endif %}</span>
+      <input type="url" name="external_ref" value="{{ task.external_ref }}" placeholder="GitHub issue or PR URL" class="input text-sm {{ ghost }}">
+    </label>
+  </form>
+  {% else %}
+  <div class="tb-cell border-r border-b"><span class="tb-label">Status</span><span class="tb-value flex items-center gap-1.5">{% status_icon task.status %}{{ task.get_status_display }}</span></div>
+  <div class="tb-cell border-b"><span class="tb-label">Priority</span><span class="tb-value flex items-center gap-1.5">{% priority_icon task.priority %}{{ task.get_priority_display }}</span></div>
+  <div class="tb-cell col-span-2 border-b"><span class="tb-label">Assignee</span><span class="tb-value flex items-center gap-2">{% avatar task.assignee 22 %}{{ task.assignee.full_name|default:"Unassigned" }}</span></div>
+  <div class="tb-cell border-r border-b"><span class="tb-label">Due date</span><span class="tb-value num {{ task.due_date|due_tone }}">{{ task.due_date|date:"j M Y"|default:"None" }}</span></div>
+  <div class="tb-cell border-b"><span class="tb-label">Estimate</span><span class="tb-value num">{% if task.estimate_hours %}{{ task.estimate_hours|floatformat:"-1" }} h{% else %}None{% endif %}</span></div>
+  <div class="tb-cell col-span-2 border-b"><span class="tb-label">Labels</span><span class="flex flex-wrap gap-1">{% for l in task.labels.all %}<span class="chip"><span class="size-1.5 rounded-full" style="background:{{ l.color }}"></span>{{ l.name }}</span>{% empty %}<span class="text-sm text-ink-faint">None</span>{% endfor %}</span></div>
+  {% if task.external_ref %}<div class="tb-cell col-span-2 border-b"><span class="tb-label">External link</span><a href="{{ task.external_ref }}" target="_blank" rel="noopener" class="tb-value underline underline-offset-2">{{ task.external_ref }}</a></div>{% endif %}
+  {% endif %}
+
+  <div class="tb-cell border-r"><span class="tb-label">Reporter</span><span class="tb-value">{{ task.reporter.full_name|default:"Unknown" }}</span></div>
+  <div class="tb-cell"><span class="tb-label">Created</span><span class="tb-value num" title="{{ task.created_at }}">{{ task.created_at|date:"j M Y" }}</span></div>
+</aside>
+{% if not can_edit %}<p class="mt-2 text-xs text-ink-faint leading-relaxed">Only the assignee, the reporter or a manager can change this task. You can still comment.</p>{% endif %}
+{% endwith %}

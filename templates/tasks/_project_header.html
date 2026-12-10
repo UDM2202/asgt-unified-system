@@ -1,0 +1,36 @@
+{# Project header: the title block. #}
+<div class="px-4 sm:px-6 pt-5">
+  <div class="titleblock grid-cols-2 md:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))]">
+    <div class="tb-cell col-span-2 md:col-span-1 border-b md:border-b-0 md:border-r">
+      <span class="tb-label">{{ project.product.full_name|default:project.product.name }}</span>
+      <h1 class="flex items-baseline gap-2 text-lg font-semibold leading-snug">
+        <span class="truncate">{{ project.name }}</span><span class="key text-xs">{{ project.key }}</span>
+      </h1>
+    </div>
+    <div class="tb-cell border-r border-b md:border-b-0">
+      <span class="tb-label">Status</span><span class="tb-value">{{ project.get_status_display }}</span>
+    </div>
+    <div class="tb-cell border-b md:border-b-0 md:border-r">
+      <span class="tb-label">Owner</span>
+      <span class="tb-value flex items-center gap-1.5">{% if project.owner %}{% avatar project.owner 18 %}<span class="truncate">{{ project.owner.full_name }}</span>{% else %}<span class="text-ink-faint">None</span>{% endif %}</span>
+    </div>
+    <div class="tb-cell border-r">
+      <span class="tb-label">Dates</span>
+      <span class="tb-value num">{% if project.start_date or project.end_date %}{{ project.start_date|date:"j M"|default:"…" }} to {{ project.end_date|date:"j M Y"|default:"…" }}{% else %}<span class="text-ink-faint">Not set</span>{% endif %}</span>
+    </div>
+    <div class="tb-cell">
+      <span class="tb-label">Progress</span>
+      <span class="tb-value flex items-center gap-2">
+        <span class="num">{{ stats.done }}/{{ stats.total }}</span>
+        <span class="flex-1 h-1 rounded-full bg-sunken overflow-hidden"><span class="block h-full bg-s-done" style="width:{% widthratio stats.done stats.total|default:1 100 %}%"></span></span>
+        {% if stats.overdue %}<span class="text-xs text-danger num" title="Overdue tasks">{{ stats.overdue }} late</span>{% endif %}
+      </span>
+    </div>
+  </div>
+  <div class="flex items-center gap-1 mt-4 border-b border-line">
+    <a href="{% url 'tasks:project_board' project.key %}" class="inline-flex items-center gap-1.5 h-9 px-2.5 -mb-px border-b-2 text-sm {% if view == 'board' %}border-ink text-ink font-medium{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}">{% icon "board" 14 %} Board</a>
+    <a href="{% url 'tasks:project_tasks' project.key %}" class="inline-flex items-center gap-1.5 h-9 px-2.5 -mb-px border-b-2 text-sm {% if view == 'list' %}border-ink text-ink font-medium{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}">{% icon "list" 14 %} List</a>
+    <span class="flex-1"></span>
+    {% block project_tools %}{% endblock %}
+  </div>
+</div>

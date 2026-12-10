@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block breadcrumbs %}
+<a href="{% url 'tasks:project_list' %}" class="text-ink-muted hover:text-ink">Projects</a><span class="text-ink-faint">/</span><span class="font-medium truncate">{{ project.name }}</span>
+{% endblock %}
+{% block header_actions %}{% if is_manager %}<button class="btn btn-ghost btn-sm" hx-get="{% url 'tasks:project_edit' project.key %}" hx-target="#modal-content">{% icon "edit" 14 %} Edit project</button>{% endif %}{% endblock %}
+{% block content %}
+{% include "tasks/_project_header.html" %}
+<div class="px-4 sm:px-6 pt-3 flex items-center gap-2">
+  <span class="text-xs text-ink-muted">Showing</span>
+  <form hx-get="{% url 'tasks:project_board' project.key %}" hx-target="[data-board]" hx-select="[data-board]" hx-swap="outerHTML" hx-push-url="true" hx-trigger="change">
+    <select name="assignee" class="select !h-7 !w-auto text-xs" aria-label="Filter by assignee">
+      <option value="">Everyone's tasks</option>
+      <option value="me" {% if assignee == "me" %}selected{% endif %}>My tasks</option>
+      <option value="none" {% if assignee == "none" %}selected{% endif %}>Unassigned</option>
+      {% for p in people %}<option value="{{ p.handle }}" {% if assignee == p.handle %}selected{% endif %}>{{ p.full_name }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+<div class="overflow-x-auto px-4 sm:px-6 py-4" data-board data-refresh-url="{{ request.get_full_path }}">
+  <div class="grid grid-flow-col auto-cols-[minmax(13.25rem,1fr)] gap-3 min-h-[60vh]">
+    {% for col in columns %}
+    <section class="flex flex-col rounded-lg bg-sunken/70 border border-line min-w-0" aria-label="{{ col.label }}">
+      <header class="flex items-center gap-2 px-3 h-10 shrink-0">
+        {% status_icon col.status %}
+        <h2 class="text-sm font-medium">{{ col.label }}</h2>
+        <span class="text-xs text-ink-faint num" data-count-for="{{ col.status }}">{{ col.tasks|length }}</span>
+        {% if can_create %}
+        <button class="ml-auto btn btn-ghost btn-icon !size-6" aria-label="New task in {{ col.label }}"
+                hx-get="{% url 'tasks:task_create' %}?project={{ project.key }}&status={{ col.status }}&stay=1" hx-target="#modal-content">{% icon "plus" 14 %}</button>
+        {% endif %}
+      </header>
+      <div class="flex-1 flex flex-col gap-2 px-2 pb-2 min-h-16" data-board-column="{{ col.status }}">
+        {% for t in col.tasks %}{% include "tasks/_board_card.html" %}{% endfor %}
+        <p data-empty class="px-2 py-6 text-center text-xs text-ink-faint" {% if col.tasks %}hidden{% endif %}>Drop tasks here</p>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

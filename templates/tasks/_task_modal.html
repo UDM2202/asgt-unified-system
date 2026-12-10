@@ -1,0 +1,50 @@
+{% extends "components/modal.html" %}
+{% block modal_title %}{% if parent %}New subtask of <span class="key text-xs">{{ parent.key }}</span>{% else %}New task{% endif %}{% endblock %}
+{% block modal_content %}
+<form hx-post="{% url 'tasks:task_create' %}" hx-target="#modal-content" novalidate>
+  {% if stay %}<input type="hidden" name="next" value="stay">{% endif %}
+  {{ form.parent }}
+  <div class="px-5 pt-4 pb-5 space-y-4 max-h-[70vh] overflow-y-auto">
+    {% include "components/form_errors.html" %}
+    <div>
+      <label for="{{ form.title.id_for_label }}" class="sr-only">Title</label>
+      {{ form.title|control:"!h-10 !text-base !font-medium !border-transparent !bg-transparent !px-0 focus:!ring-0 focus:!border-transparent" }}
+      {% if form.title.errors %}<p class="field-error">{{ form.title.errors|join:" " }}</p>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.description.id_for_label }}" class="sr-only">Description</label>
+      {{ form.description|control }}
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      {% if parent %}<input type="hidden" name="project" value="{{ parent.project.pk }}">
+      <div><span class="field-label">Project</span><p class="h-8 flex items-center text-sm">{{ parent.project.name }}</p></div>
+      {% else %}{% include "components/field.html" with field=form.project hide_help=True %}{% endif %}
+      {% include "components/field.html" with field=form.status %}
+      {% include "components/field.html" with field=form.priority %}
+      {% include "components/field.html" with field=form.assignee hide_optional=True %}
+      {% include "components/field.html" with field=form.due_date %}
+      {% include "components/field.html" with field=form.estimate_hours label="Estimate (hours)" %}
+    </div>
+    {% if form.labels.field.queryset.exists %}
+    <fieldset>
+      <legend class="field-label">Labels <span class="font-normal text-ink-faint">(optional)</span></legend>
+      <div class="flex flex-wrap gap-1.5">
+        {% for opt in form.labels %}
+        <label class="cursor-pointer">
+          <input type="checkbox" name="{{ opt.data.name }}" value="{{ opt.data.value }}" class="peer sr-only" {% if opt.data.selected %}checked{% endif %}>
+          <span class="chip h-6 px-2 peer-checked:border-ink peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ink">{{ opt.choice_label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    {% endif %}
+    {% include "components/field.html" with field=form.external_ref hide_help=True %}
+  </div>
+  <div class="flex items-center gap-2 px-5 py-3 border-t border-line bg-canvas rounded-b-lg">
+    <span class="text-xs text-ink-faint hidden sm:block">Ctrl + Enter to create</span>
+    <span class="flex-1"></span>
+    <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+    <button class="btn btn-primary">Create task</button>
+  </div>
+</form>
+{% endblock %}

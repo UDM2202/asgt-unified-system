@@ -1,0 +1,16 @@
+<tr class="group">
+  <td class="w-[5.5rem]"><a href="{{ t.get_absolute_url }}" class="key hover:text-ink">{{ t.key }}</a></td>
+  <td class="max-w-0 w-full">
+    <a href="{{ t.get_absolute_url }}" class="flex items-center gap-2 min-w-0">
+      {% status_icon t.status %}
+      <span class="truncate {% if t.is_done %}text-ink-muted{% endif %}">{{ t.title }}</span>
+      {% for l in t.labels.all %}<span class="chip hidden md:inline-flex"><span class="size-1.5 rounded-full" style="background:{{ l.color }}"></span>{{ l.name }}</span>{% endfor %}
+      {% if t.subtask_count %}<span class="hidden sm:inline-flex items-center gap-1 text-xs text-ink-faint num">{% icon "subtask" 12 %}{{ t.subtask_done }}/{{ t.subtask_count }}</span>{% endif %}
+      {% if t.comment_count %}<span class="hidden sm:inline-flex items-center gap-1 text-xs text-ink-faint num">{% icon "comment" 12 %}{{ t.comment_count }}</span>{% endif %}
+    </a>
+  </td>
+  {% if show_project %}<td class="whitespace-nowrap text-ink-muted hidden lg:table-cell"><a href="{{ t.project.get_absolute_url }}" class="hover:text-ink">{{ t.project.name }}</a></td>{% endif %}
+  <td class="whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-ink-muted">{% priority_icon t.priority %}<span class="hidden xl:inline">{{ t.get_priority_display }}</span></span></td>
+  <td class="whitespace-nowrap text-xs num {{ t.due_date|due_tone }}{% if t.is_done %} !text-ink-faint{% endif %}">{{ t.due_date|due_label }}</td>
+  <td class="w-px">{% avatar t.assignee 22 %}</td>
+</tr>

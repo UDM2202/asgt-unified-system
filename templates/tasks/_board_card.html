@@ -1,0 +1,19 @@
+<a href="{{ t.get_absolute_url }}" class="board-card group" data-task-id="{{ t.pk }}"
+   data-move-url="{% url 'tasks:task_move' t.key %}" {% if not t.can_move %}data-no-drag title="Only the assignee, reporter or a manager can move this task"{% endif %}>
+  <div class="flex items-center justify-between gap-2">
+    <span class="key">{{ t.key }}</span>
+    {% avatar t.assignee 20 %}
+  </div>
+  <p class="mt-1 text-sm leading-snug line-clamp-3 {% if t.is_done %}text-ink-muted{% endif %}">{{ t.title }}</p>
+  {% if t.parent_id %}<p class="mt-1 flex items-center gap-1 text-2xs text-ink-faint truncate">{% icon "subtask" 11 %}Subtask of {{ t.parent.key }}</p>{% endif %}
+  {% with labels=t.labels.all %}{% if labels %}
+  <div class="mt-2 flex flex-wrap gap-1">{% for l in labels %}<span class="chip"><span class="size-1.5 rounded-full" style="background:{{ l.color }}"></span>{{ l.name }}</span>{% endfor %}</div>
+  {% endif %}{% endwith %}
+  <div class="mt-2.5 flex items-center gap-3 text-xs text-ink-faint">
+    <span title="{{ t.get_priority_display }} priority">{% priority_icon t.priority 12 %}</span>
+    {% if t.due_date %}<span class="inline-flex items-center gap-1 num {% if not t.is_done %}{{ t.due_date|due_tone }}{% endif %}">{% icon "calendar" 12 %}{{ t.due_date|due_label }}</span>{% endif %}
+    {% if t.subtask_count %}<span class="inline-flex items-center gap-1 num" title="Subtasks done">{% icon "subtask" 12 %}{{ t.subtask_done }}/{{ t.subtask_count }}</span>{% endif %}
+    {% if t.comment_count %}<span class="inline-flex items-center gap-1 num">{% icon "comment" 12 %}{{ t.comment_count }}</span>{% endif %}
+    {% if t.estimate_hours %}<span class="ml-auto num">{{ t.estimate_hours|floatformat:"-1" }} h</span>{% endif %}
+  </div>
+</a>

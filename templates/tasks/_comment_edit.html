@@ -1,0 +1,11 @@
+<li id="comment-{{ comment.pk }}" class="relative flex gap-3">
+  <span class="relative z-10 ring-4 ring-canvas rounded-full">{% avatar comment.author 28 %}</span>
+  <form class="flex-1" hx-post="{% url 'tasks:comment_edit' comment.pk %}" hx-target="#comment-{{ comment.pk }}" hx-swap="outerHTML">
+    <label for="edit-{{ comment.pk }}" class="sr-only">Edit comment</label>
+    <textarea id="edit-{{ comment.pk }}" name="body" rows="3" class="textarea" autofocus data-mentions="{% url 'accounts:people_json' %}">{{ comment.body }}</textarea>
+    <div class="mt-2 flex gap-2">
+      <button class="btn btn-primary btn-sm">Save comment</button>
+      <button type="button" class="btn btn-ghost btn-sm" hx-get="{% url 'tasks:task_detail' task.key %}" hx-select="#comment-{{ comment.pk }}" hx-target="#comment-{{ comment.pk }}" hx-swap="outerHTML">Cancel</button>
+    </div>
+  </form>
+</li>

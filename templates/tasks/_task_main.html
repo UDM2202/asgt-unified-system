@@ -1,0 +1,37 @@
+<div id="task-main" class="space-y-4">
+  {% if can_edit %}
+  <form hx-post="{% url 'tasks:task_update_field' task.key 'title' %}" hx-trigger="change" hx-target="#task-main" hx-swap="outerHTML">
+    <label for="task-title" class="sr-only">Title</label>
+    <textarea id="task-title" name="title" rows="1" maxlength="200" required
+              class="block w-full resize-none overflow-hidden bg-transparent text-xl font-semibold leading-snug tracking-tight rounded-md -mx-2 px-2 py-1 border border-transparent hover:border-line focus:border-ink focus:outline-none [field-sizing:content]"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">{{ task.title }}</textarea>
+  </form>
+  {% else %}
+  <h1 class="text-xl font-semibold leading-snug tracking-tight">{{ task.title }}</h1>
+  {% endif %}
+
+  <div data-editable class="group/desc">
+    <div data-view>
+      {% if task.description %}
+      <div class="prose-plain">{{ task.description|urlize }}</div>
+      {% elif can_edit %}
+      <p class="text-sm text-ink-faint">No description yet.</p>
+      {% endif %}
+      {% if can_edit %}
+      <button type="button" class="mt-2 btn btn-ghost btn-sm -ml-2" onclick="const e=this.closest('[data-editable]');e.classList.add('editing');e.querySelector('textarea').focus()">
+        {% icon "edit" 13 %} {% if task.description %}Edit description{% else %}Add description{% endif %}
+      </button>
+      {% endif %}
+    </div>
+    {% if can_edit %}
+    <form data-edit hx-post="{% url 'tasks:task_update_field' task.key 'description' %}" hx-target="#task-main" hx-swap="outerHTML">
+      <label for="task-description" class="sr-only">Description</label>
+      <textarea id="task-description" name="description" rows="8" class="textarea">{{ task.description }}</textarea>
+      <div class="mt-2 flex gap-2">
+        <button class="btn btn-primary btn-sm">Save description</button>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('[data-editable]').classList.remove('editing')">Cancel</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+</div>

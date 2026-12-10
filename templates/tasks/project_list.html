@@ -1,0 +1,51 @@
+{% extends "layouts/app.html" %}
+{% block title %}Projects{% endblock %}
+{% block breadcrumbs %}<span class="font-medium">Projects</span>{% endblock %}
+{% block header_actions %}{% if is_manager %}<button class="btn btn-secondary" hx-get="{% url 'tasks:project_create' %}" hx-target="#modal-content">{% icon "plus" 14 %} New project</button>{% endif %}{% endblock %}
+{% block content %}
+<div class="px-4 sm:px-6 py-5">
+  <nav class="flex flex-wrap gap-1 mb-6" aria-label="Project status">
+    <a href="?status=current" class="btn btn-sm {% if status == 'current' %}btn-secondary{% else %}btn-ghost{% endif %}">Current</a>
+    <a href="?status=completed" class="btn btn-sm {% if status == 'completed' %}btn-secondary{% else %}btn-ghost{% endif %}">Completed</a>
+    <a href="?status=archived" class="btn btn-sm {% if status == 'archived' %}btn-secondary{% else %}btn-ghost{% endif %}">Archived</a>
+    <a href="?status=all" class="btn btn-sm {% if status == 'all' %}btn-secondary{% else %}btn-ghost{% endif %}">All</a>
+  </nav>
+  <div class="space-y-8">
+  {% for product, projects in by_product.items %}
+    <section aria-labelledby="p-{{ product.slug }}">
+      <div class="flex items-baseline gap-2 mb-2">
+        <span class="size-2.5 rounded-[2px] self-center" style="background:{{ product.color }}"></span>
+        <h2 id="p-{{ product.slug }}" class="font-semibold">{{ product.name }}</h2>
+        {% if product.full_name %}<span class="text-sm text-ink-muted">{{ product.full_name }}</span>{% endif %}
+      </div>
+      <ul class="rounded-lg border border-line bg-surface divide-y divide-line">
+        {% for p in projects %}
+        <li>
+          <a href="{{ p.get_absolute_url }}" class="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] md:grid-cols-[3.5rem_minmax(0,1fr)_8rem_10rem_12rem] items-center gap-4 px-4 py-3 hover:bg-canvas">
+            <span class="key text-xs">{{ p.key }}</span>
+            <span class="min-w-0">
+              <span class="block font-medium truncate">{{ p.name }}</span>
+              {% if p.description %}<span class="block text-xs text-ink-muted truncate">{{ p.description }}</span>{% endif %}
+            </span>
+            <span class="hidden md:block text-sm text-ink-muted">{{ p.get_status_display }}</span>
+            <span class="hidden md:flex items-center gap-1.5 text-sm text-ink-muted min-w-0">{% if p.owner %}{% avatar p.owner 20 %}<span class="truncate">{{ p.owner.full_name }}</span>{% endif %}</span>
+            <span class="flex items-center gap-2 text-xs text-ink-muted">
+              <span class="hidden sm:block w-20 h-1 rounded-full bg-sunken overflow-hidden"><span class="block h-full bg-s-done" style="width:{% widthratio p.done p.total|default:1 100 %}%"></span></span>
+              <span class="num">{{ p.done }}/{{ p.total }}</span>
+              {% if p.overdue %}<span class="text-danger num">{{ p.overdue }} late</span>{% endif %}
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% empty %}
+    <div class="rounded-lg border border-dashed border-line-strong px-6 py-16 text-center">
+      <p class="font-medium">No projects here</p>
+      <p class="mt-1 text-sm text-ink-muted">{% if is_manager %}Create a project to start planning work for a product.{% else %}When a manager adds you to a product, its projects appear here.{% endif %}</p>
+      {% if is_manager %}<button class="btn btn-primary mt-5" hx-get="{% url 'tasks:project_create' %}" hx-target="#modal-content">{% icon "plus" 14 %} New project</button>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+</div>
+{% endblock %}

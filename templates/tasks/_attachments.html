@@ -1,0 +1,32 @@
+<section id="attachments" aria-labelledby="files-h">
+  <div class="flex items-center gap-2 mb-2">
+    <h2 id="files-h" class="text-sm font-medium">Files</h2>
+    {% if attachments %}<span class="text-xs text-ink-faint num">{{ attachments|length }}</span>{% endif %}
+  </div>
+  <form hx-post="{% url 'tasks:attachment_upload' task.key %}" hx-encoding="multipart/form-data" hx-target="#attachments" hx-swap="outerHTML"
+        class="group" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')"
+        ondrop="event.preventDefault();this.classList.remove('drag');const i=this.querySelector('input');i.files=event.dataTransfer.files;i.dispatchEvent(new Event('change',{bubbles:true}))"
+        hx-trigger="change">
+    {% if attachments %}
+    <ul class="rounded-lg border border-line bg-surface divide-y divide-line mb-2">
+      {% for a in attachments %}
+      <li class="flex items-center gap-3 px-3 h-11">
+        {% icon "paperclip" 14 "text-ink-faint" %}
+        <a href="{% url 'tasks:attachment_download' a.pk %}" class="flex-1 min-w-0 truncate hover:underline underline-offset-2" target="_blank" rel="noopener">{{ a.name }}</a>
+        <span class="text-xs text-ink-faint num hidden sm:block">{{ a.size|filesize }}</span>
+        <span class="text-xs text-ink-faint hidden md:block">{{ a.uploaded_by.full_name }}, {{ a.created_at|date:"j M" }}</span>
+        {% if a.uploaded_by_id == request.user.pk or is_manager %}
+        <button type="button" class="btn btn-ghost btn-icon !size-7" aria-label="Remove {{ a.name }}"
+                hx-post="{% url 'tasks:attachment_delete' a.pk %}" hx-target="#attachments" hx-swap="outerHTML" hx-confirm="Remove {{ a.name }}?">{% icon "trash" 14 %}</button>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    <label class="flex items-center justify-center gap-2 h-12 rounded-lg border border-dashed border-line-strong text-sm text-ink-muted cursor-pointer hover:border-ink hover:text-ink group-[.drag]:border-ink group-[.drag]:bg-mark-soft group-[.htmx-request]:opacity-60">
+      {% icon "upload" 14 %} <span>Drop files here or <span class="underline underline-offset-2">browse</span></span>
+      <span class="text-ink-faint text-xs">up to {{ max_upload_mb|default:10 }} MB</span>
+      <input type="file" name="files" multiple class="sr-only">
+    </label>
+  </form>
+</section>

@@ -1,0 +1,65 @@
+{% extends "layouts/app.html" %}
+{% block title %}My work{% endblock %}
+{% block breadcrumbs %}<span class="font-medium">My work</span><span class="text-ink-faint">{{ today|date:"l j F" }}</span>{% endblock %}
+{% block content %}
+<div class="px-4 sm:px-6 py-6 max-w-5xl space-y-8">
+  <div class="titleblock grid-cols-2 sm:grid-cols-4">
+    <a href="{% url 'tasks:task_list' %}?assignee=me&status=open" class="tb-cell border-r border-b sm:border-b-0 hover:bg-canvas">
+      <span class="tb-label">Open</span><span class="block text-xl font-semibold num">{{ summary.open }}</span></a>
+    <a href="{% url 'tasks:task_list' %}?assignee=me&due=overdue" class="tb-cell border-b sm:border-b-0 sm:border-r hover:bg-canvas">
+      <span class="tb-label">Overdue</span><span class="block text-xl font-semibold num {% if summary.overdue %}text-danger{% endif %}">{{ summary.overdue }}</span></a>
+    <a href="{% url 'tasks:task_list' %}?assignee=me&status=in_review" class="tb-cell border-r hover:bg-canvas">
+      <span class="tb-label">In review</span><span class="block text-xl font-semibold num">{{ summary.in_review }}</span></a>
+    <div class="tb-cell">
+      <span class="tb-label">Done in the last 7 days</span><span class="block text-xl font-semibold num">{{ summary.done_week }}</span></div>
+  </div>
+
+  {% for title, tasks in groups %}
+  <section aria-labelledby="g{{ forloop.counter }}">
+    <h2 id="g{{ forloop.counter }}" class="flex items-baseline gap-2 mb-2 text-sm font-medium {% if title == 'Overdue' %}text-danger{% endif %}">{{ title }} <span class="text-xs font-normal text-ink-faint num">{{ tasks|length }}</span></h2>
+    <ul class="rounded-lg border border-line bg-surface divide-y divide-line">
+      {% for t in tasks %}
+      <li>
+        <a href="{{ t.get_absolute_url }}" class="grid grid-cols-[auto_4.5rem_minmax(0,1fr)_auto] sm:grid-cols-[auto_4.5rem_minmax(0,1fr)_10rem_auto_4.5rem] items-center gap-3 px-3 h-11 hover:bg-canvas">
+          {% status_icon t.status %}
+          <span class="key">{{ t.key }}</span>
+          <span class="truncate">{{ t.title }}</span>
+          <span class="hidden sm:block truncate text-xs text-ink-muted">{{ t.project.name }}</span>
+          <span title="{{ t.get_priority_display }} priority">{% priority_icon t.priority %}</span>
+          <span class="hidden sm:block text-right text-xs num {{ t.due_date|due_tone }}">{{ t.due_date|due_label }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% empty %}
+  <div class="rounded-lg border border-dashed border-line-strong px-6 py-16 text-center">
+    <p class="font-medium">Nothing assigned to you</p>
+    <p class="mt-1 text-sm text-ink-muted">Pick something up from a project board, or create a task for yourself.</p>
+    <div class="mt-5 flex justify-center gap-2">
+      <a href="{% url 'tasks:project_list' %}" class="btn btn-secondary">Browse projects</a>
+      <button class="btn btn-primary" hx-get="{% url 'tasks:task_create' %}" hx-target="#modal-content">{% icon "plus" 14 %} New task</button>
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if done_recent %}
+  <details class="group">
+    <summary class="list-none cursor-pointer inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+      <span class="transition-transform group-open:rotate-90">{% icon "chevron-right" 14 %}</span> Recently completed
+    </summary>
+    <ul class="mt-2 rounded-lg border border-line divide-y divide-line">
+      {% for t in done_recent %}
+      <li><a href="{{ t.get_absolute_url }}" class="flex items-center gap-3 px-3 h-10 text-ink-muted hover:bg-surface">
+        {% status_icon t.status %}<span class="key w-[4.5rem]">{{ t.key }}</span><span class="flex-1 truncate">{{ t.title }}</span>
+        <span class="text-xs text-ink-faint">{{ t.completed_at|timesince }} ago</span></a></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  {% if summary.reported_open %}
+  <p class="text-sm text-ink-muted">You also reported <a class="text-ink underline underline-offset-2" href="{% url 'tasks:task_list' %}?status=open">{{ summary.reported_open }} open task{{ summary.reported_open|pluralize }}</a> that other people are working on.</p>
+  {% endif %}
+</div>
+{% endblock %}

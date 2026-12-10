@@ -1,0 +1,26 @@
+{% extends "components/modal.html" %}
+{% block modal_title %}{% if project %}Edit {{ project.name }}{% else %}New project{% endif %}{% endblock %}
+{% block modal_content %}
+<form hx-post="{% if project %}{% url 'tasks:project_edit' project.key %}{% else %}{% url 'tasks:project_create' %}{% endif %}" hx-target="#modal-content" novalidate>
+  <div class="px-5 py-5 space-y-4">
+    {% include "components/form_errors.html" %}
+    <div class="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+      {% include "components/field.html" with field=form.name label="Project name" %}
+      {% include "components/field.html" with field=form.key label="Key" hide_help=True %}
+    </div>
+    {% if not project %}<p class="field-help -mt-2">{{ form.key.help_text }}</p>{% endif %}
+    <div class="grid grid-cols-2 gap-3">
+      {% include "components/field.html" with field=form.product %}
+      {% include "components/field.html" with field=form.owner hide_optional=True %}
+      {% include "components/field.html" with field=form.start_date label="Start date" %}
+      {% include "components/field.html" with field=form.end_date label="End date" %}
+    </div>
+    {% include "components/field.html" with field=form.status %}
+    {% include "components/field.html" with field=form.description %}
+  </div>
+  <div class="flex justify-end gap-2 px-5 py-3 border-t border-line bg-canvas rounded-b-lg">
+    <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+    <button class="btn btn-primary">{% if project %}Save project{% else %}Create project{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,19 @@
+<form class="flex flex-wrap items-center gap-2" role="search"
+      hx-get="{{ request.path }}" hx-target="#task-results" hx-push-url="true"
+      hx-trigger="change, input delay:300ms from:input[type=search]" hx-indicator="#task-results">
+  <label class="relative">
+    <span class="sr-only">Search</span>
+    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint">{% icon "search" 14 %}</span>
+    {{ form.q|control:"!pl-8 w-56" }}
+  </label>
+  {% if form.product %}<label class="sr-only" for="{{ form.product.id_for_label }}">Product</label>{{ form.product|control:"!w-auto" }}{% endif %}
+  {% if form.project %}<label class="sr-only" for="{{ form.project.id_for_label }}">Project</label>{{ form.project|control:"!w-auto max-w-48" }}{% endif %}
+  <label class="sr-only" for="{{ form.status.id_for_label }}">Status</label>{{ form.status|control:"!w-auto" }}
+  <label class="sr-only" for="{{ form.assignee.id_for_label }}">Assignee</label>{{ form.assignee|control:"!w-auto max-w-44" }}
+  <label class="sr-only" for="{{ form.priority.id_for_label }}">Priority</label>{{ form.priority|control:"!w-auto" }}
+  <label class="sr-only" for="{{ form.due.id_for_label }}">Due date</label>{{ form.due|control:"!w-auto" }}
+  <label class="sr-only" for="{{ form.label.id_for_label }}">Label</label>{{ form.label|control:"!w-auto" }}
+  <span class="flex-1"></span>
+  <label class="flex items-center gap-2 text-xs text-ink-muted">Sort {{ form.sort|control:"!w-auto" }}</label>
+  {% if form.active_count %}<a href="{{ request.path }}" class="btn btn-ghost btn-sm">Clear filters</a>{% endif %}
+</form>

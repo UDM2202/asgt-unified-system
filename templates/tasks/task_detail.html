@@ -1,0 +1,73 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ task.key }} {{ task.title }}{% endblock %}
+{% block breadcrumbs %}
+<a href="{{ project.get_absolute_url }}" class="text-ink-muted hover:text-ink truncate">{{ project.name }}</a>
+{% if task.parent %}<span class="text-ink-faint">/</span><a href="{{ task.parent.get_absolute_url }}" class="key hover:text-ink">{{ task.parent.key }}</a>{% endif %}
+<span class="text-ink-faint">/</span><span class="key !text-ink !text-xs">{{ task.key }}</span>
+{% endblock %}
+{% block header_actions %}
+{% if can_delete %}
+<details class="relative" data-menu>
+  <summary class="list-none btn btn-ghost btn-icon [&::-webkit-details-marker]:hidden" aria-label="More actions">{% icon "more" %}</summary>
+  <div class="menu right-0 mt-2">
+    <button class="menu-item text-danger" hx-post="{% url 'tasks:task_delete' task.key %}"
+            hx-confirm="Delete {{ task.key }}{% if task.subtasks.exists %} and its subtasks{% endif %}? This can't be undone.">{% icon "trash" 14 %} Delete task</button>
+  </div>
+</details>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div class="grid lg:grid-cols-[minmax(0,1fr)_20rem] gap-x-10 gap-y-6 px-4 sm:px-6 py-6 max-w-[90rem]">
+  <div class="min-w-0 space-y-8">
+    {% include "tasks/_task_main.html" %}
+
+    {% if subtasks or can_create_subtask %}
+    <section aria-labelledby="subtasks-h">
+      <div class="flex items-center gap-2 mb-2">
+        <h2 id="subtasks-h" class="text-sm font-medium">Subtasks</h2>
+        {% if subtasks %}<span class="text-xs text-ink-faint num">{{ task.subtasks.all|length }}</span>{% endif %}
+        {% if can_create_subtask %}<button class="ml-auto btn btn-ghost btn-sm" hx-get="{% url 'tasks:task_create' %}?parent={{ task.key }}" hx-target="#modal-content">{% icon "plus" 14 %} Add subtask</button>{% endif %}
+      </div>
+      {% if subtasks %}
+      <ul class="rounded-lg border border-line bg-surface divide-y divide-line">
+        {% for s in subtasks %}
+        <li><a href="{{ s.get_absolute_url }}" class="flex items-center gap-3 px-3 h-10 hover:bg-canvas">
+          {% status_icon s.status %}<span class="key w-16">{{ s.key }}</span>
+          <span class="flex-1 truncate {% if s.is_done %}text-ink-muted line-through decoration-ink-faint{% endif %}">{{ s.title }}</span>
+          {% if s.due_date %}<span class="text-xs num {{ s.due_date|due_tone }}">{{ s.due_date|due_label }}</span>{% endif %}
+          {% avatar s.assignee 20 %}
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-sm text-ink-faint">Break this task into smaller steps.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% include "tasks/_attachments.html" %}
+
+    <section aria-labelledby="activity-h">
+      <h2 id="activity-h" class="text-sm font-medium mb-4">Activity</h2>
+      {% include "tasks/_activity.html" %}
+      <form class="mt-5 flex gap-3" hx-post="{% url 'tasks:comment_create' task.key %}" hx-target="#activity-list" hx-swap="beforeend"
+            hx-on::after-request="if(event.detail.successful) this.reset()">
+        {% avatar request.user 28 %}
+        <div class="flex-1 min-w-0">
+          <label for="comment-body" class="sr-only">Comment</label>
+          <textarea id="comment-body" name="body" rows="3" class="textarea !min-h-20" required
+                    placeholder="Write a comment. Type @ to mention someone." data-mentions="{% url 'accounts:people_json' %}"></textarea>
+          <div class="mt-2 flex items-center justify-between">
+            <span class="text-xs text-ink-faint">Ctrl + Enter to post</span>
+            <button class="btn btn-primary btn-sm">Comment</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <div class="lg:sticky lg:top-20 self-start order-first lg:order-none">
+    {% include "tasks/_task_panel.html" %}
+  </div>
+</div>
+{% endblock %}

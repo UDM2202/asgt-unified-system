@@ -1,0 +1,9 @@
+{% extends "layouts/app.html" %}
+{% block title %}All tasks{% endblock %}
+{% block breadcrumbs %}<span class="font-medium">All tasks</span>{% endblock %}
+{% block content %}
+<div class="px-4 sm:px-6 py-5 space-y-4">
+  {% include "tasks/_filters.html" %}
+  {% include "tasks/_task_table.html" %}
+</div>
+{% endblock %}

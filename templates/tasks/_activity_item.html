@@ -1,0 +1,32 @@
+{% if item.kind == "comment" %}
+{% with c=item.comment %}
+<li id="comment-{{ c.pk }}" class="relative flex gap-3 {% if fresh %}animate-[rise_180ms_ease-out]{% endif %}">
+  <span class="relative z-10 ring-4 ring-canvas rounded-full">{% avatar item.actor 28 %}</span>
+  <div class="flex-1 min-w-0 rounded-lg border border-line bg-surface">
+    <div class="flex items-center gap-2 px-3 h-9 border-b border-line">
+      <span class="text-sm font-medium">{{ item.actor.full_name|default:"Former member" }}</span>
+      <time class="text-xs text-ink-faint" datetime="{{ c.created_at|date:'c' }}" title="{{ c.created_at }}">{{ c.created_at|timesince }} ago</time>
+      {% if c.was_edited %}<span class="text-xs text-ink-faint">(edited)</span>{% endif %}
+      {% if c.author_id == request.user.pk or is_manager %}
+      <details class="relative ml-auto" data-menu>
+        <summary class="list-none btn btn-ghost btn-icon !size-6 [&::-webkit-details-marker]:hidden" aria-label="Comment actions">{% icon "more" 14 %}</summary>
+        <div class="menu right-0 mt-1">
+          {% if c.author_id == request.user.pk %}<button class="menu-item" hx-get="{% url 'tasks:comment_edit' c.pk %}" hx-target="#comment-{{ c.pk }}" hx-swap="outerHTML" data-menu-close>{% icon "edit" 14 %} Edit</button>{% endif %}
+          <button class="menu-item text-danger" hx-post="{% url 'tasks:comment_delete' c.pk %}" hx-target="#comment-{{ c.pk }}" hx-swap="outerHTML" hx-confirm="Delete this comment?">{% icon "trash" 14 %} Delete</button>
+        </div>
+      </details>
+      {% endif %}
+    </div>
+    <div class="prose-plain px-3 py-2.5">{{ c.body|mentions }}</div>
+  </div>
+</li>
+{% endwith %}
+{% else %}
+<li class="relative flex items-center gap-3 pl-[7px] text-xs text-ink-muted">
+  <span class="relative z-10 grid place-items-center size-[14px] bg-canvas">
+    {% if item.kind == "status" %}{% status_icon item.status 12 %}{% else %}<span class="size-1.5 rounded-full bg-line-strong"></span>{% endif %}
+  </span>
+  <span class="ml-[7px]"><span class="text-ink font-medium">{{ item.actor.full_name|default:"System" }}</span> {{ item.text }}
+    <time class="text-ink-faint" datetime="{{ item.at|date:'c' }}" title="{{ item.at }}">{{ item.at|timesince }} ago</time></span>
+</li>
+{% endif %}

@@ -1,0 +1,13 @@
+{% extends "layouts/app.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block breadcrumbs %}
+<a href="{% url 'tasks:project_list' %}" class="text-ink-muted hover:text-ink">Projects</a><span class="text-ink-faint">/</span><span class="font-medium truncate">{{ project.name }}</span>
+{% endblock %}
+{% block header_actions %}{% if is_manager %}<button class="btn btn-ghost btn-sm" hx-get="{% url 'tasks:project_edit' project.key %}" hx-target="#modal-content">{% icon "edit" 14 %} Edit project</button>{% endif %}{% endblock %}
+{% block content %}
+{% include "tasks/_project_header.html" %}
+<div class="px-4 sm:px-6 py-4 space-y-4">
+  {% include "tasks/_filters.html" %}
+  {% include "tasks/_task_table.html" %}
+</div>
+{% endblock %}

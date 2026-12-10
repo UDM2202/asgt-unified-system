@@ -1,0 +1,28 @@
+{% extends "layouts/app.html" %}
+{% block title %}Labels{% endblock %}
+{% block breadcrumbs %}<span class="font-medium">Labels</span>{% endblock %}
+{% block content %}
+<div class="max-w-2xl px-4 sm:px-6 py-6 space-y-6">
+  <p class="text-sm text-ink-muted">Labels are shared by every project. Use them for kinds of work, like bug or design.</p>
+  <form method="post" class="flex items-end gap-2" novalidate>
+    {% csrf_token %}
+    {% include "components/field.html" with field=form.name label="New label" wrap="flex-1" %}
+    {% include "components/field.html" with field=form.color label="Colour" %}
+    <button class="btn btn-primary">Add label</button>
+  </form>
+  <ul class="rounded-lg border border-line bg-surface divide-y divide-line">
+    {% for l in labels %}
+    <li class="flex items-center gap-3 px-3 h-11">
+      <span class="size-2.5 rounded-full" style="background:{{ l.color }}"></span>
+      <span class="flex-1">{{ l.name }}</span>
+      <a href="{% url 'tasks:task_list' %}?label={{ l.name|urlencode }}" class="text-xs text-ink-muted hover:text-ink num">{{ l.usage }} task{{ l.usage|pluralize }}</a>
+      <form method="post" action="{% url 'tasks:label_delete' l.pk %}" onsubmit="return confirm('Delete the {{ l.name|escapejs }} label? It will be removed from {{ l.usage }} task{{ l.usage|pluralize }}.')">
+        {% csrf_token %}<button class="btn btn-ghost btn-icon !size-7" aria-label="Delete {{ l.name }}">{% icon "trash" 14 %}</button>
+      </form>
+    </li>
+    {% empty %}
+    <li class="px-3 py-8 text-center text-sm text-ink-faint">No labels yet.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}
