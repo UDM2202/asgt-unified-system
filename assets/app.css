@@ -1,0 +1,222 @@
+@import "tailwindcss";
+
+@source "../templates";
+@source "../apps";
+@source "../static/js";
+
+/* Dark mode follows the .dark class on <html> (set from the theme switcher / system). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  ASGT Hub design tokens: "drawing office".
+  Semantic colours are CSS variables so light/dark swap without dark: prefixes in templates.
+  Swap brand values here once the ASGT brand files land in /brand.
+*/
+:root {
+  --canvas: #f3f5f7;   /* drafting film */
+  --surface: #ffffff;
+  --sunken: #eceff3;
+  --line: #dce1e7;
+  --line-strong: #c4ccd5;
+  --ink: #15202b;      /* technical pen ink */
+  --ink-muted: #5b6875;
+  --ink-faint: #8a96a3;
+  --mark: #f2c230;     /* highlighter */
+  --mark-soft: #fbefc4;
+  --danger: #c8372d;
+  --success: #1a7f52;
+
+  --s-backlog: #8a96a3;
+  --s-todo: #5b6875;
+  --s-progress: #1f63d6;
+  --s-review: #b26a00;
+  --s-done: #1a7f52;
+}
+
+.dark {
+  --canvas: #0e141a;
+  --surface: #151d25;
+  --sunken: #111820;
+  --line: #233040;
+  --line-strong: #31404f;
+  --ink: #e4e9ee;
+  --ink-muted: #97a3af;
+  --ink-faint: #66727e;
+  --mark: #f2c230;
+  --mark-soft: #3a3115;
+  --danger: #ef6a5f;
+  --success: #3fbf86;
+
+  --s-backlog: #66727e;
+  --s-todo: #97a3af;
+  --s-progress: #5b95f5;
+  --s-review: #e0a03a;
+  --s-done: #3fbf86;
+}
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+  --color-mark: var(--mark);
+  --color-mark-soft: var(--mark-soft);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-s-backlog: var(--s-backlog);
+  --color-s-todo: var(--s-todo);
+  --color-s-progress: var(--s-progress);
+  --color-s-review: var(--s-review);
+  --color-s-done: var(--s-done);
+
+  /* Type scale (13px UI base, modular 1.2) */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.125rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-overlay: 0 1px 2px rgb(15 22 30 / 0.06), 0 8px 24px -6px rgb(15 22 30 / 0.18);
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    color-scheme: light;
+  }
+  html.dark { color-scheme: dark; }
+  body {
+    @apply bg-canvas text-ink font-sans text-sm;
+    font-feature-settings: "ss02";
+  }
+  ::selection { background: var(--mark); color: #15202b; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+  [x-cloak], [hidden] { display: none !important; }
+  .num { font-variant-numeric: tabular-nums; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+}
+
+@layer components {
+  /* ---------- Buttons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md text-sm font-medium
+      whitespace-nowrap select-none transition-colors duration-100 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-primary { @apply bg-ink text-surface hover:bg-ink/88; }
+  .btn-secondary { @apply bg-surface text-ink border border-line-strong hover:bg-sunken; }
+  .btn-ghost { @apply text-ink-muted hover:text-ink hover:bg-sunken; }
+  .btn-danger { @apply bg-surface text-danger border border-line-strong hover:border-danger; }
+  .btn-sm { @apply h-7 px-2 text-xs; }
+  .btn-icon { @apply w-8 px-0; }
+
+  /* ---------- Form fields ---------- */
+  .field-label { @apply block text-xs font-medium text-ink-muted mb-1.5; }
+  .input, .select, .textarea {
+    @apply block w-full rounded-md border border-line-strong bg-surface px-2.5 text-sm text-ink
+      placeholder:text-ink-faint transition-[border-color,box-shadow] duration-100
+      focus:outline-none focus:border-ink focus:ring-2 focus:ring-mark/60;
+  }
+  .input, .select { @apply h-8; }
+  .textarea { @apply py-2 leading-relaxed min-h-24; }
+  .select { @apply appearance-none pr-8 bg-no-repeat; background-position: right 0.5rem center; background-size: 14px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a96a3' stroke-width='1.5'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E"); }
+  .field-error { @apply mt-1 text-xs text-danger; }
+  .field-help { @apply mt-1 text-xs text-ink-faint; }
+  .input[aria-invalid="true"], .select[aria-invalid="true"], .textarea[aria-invalid="true"] { @apply border-danger; }
+  .checkbox { @apply size-4 rounded-sm border-line-strong accent-ink; }
+
+  /* ---------- Chips / badges ---------- */
+  .chip {
+    @apply inline-flex items-center gap-1 h-5 px-1.5 rounded-sm text-2xs font-medium border border-line bg-surface text-ink-muted whitespace-nowrap;
+  }
+  .key { @apply font-mono text-2xs text-ink-faint tracking-tight whitespace-nowrap; }
+
+  /* ---------- Title block: the signature element ---------- */
+  .titleblock {
+    @apply grid border border-line-strong rounded-md bg-surface overflow-hidden;
+  }
+  .titleblock .tb-cell { @apply px-3 py-2 border-line min-w-0; }
+  .tb-label { @apply block text-2xs text-ink-faint mb-0.5; }
+  .tb-value { @apply block text-sm text-ink truncate; }
+
+  /* ---------- Menus, dialogs, toasts ---------- */
+  .menu {
+    @apply absolute z-40 min-w-48 rounded-lg border border-line bg-surface p-1 shadow-[var(--shadow-overlay)];
+  }
+  .menu-item {
+    @apply flex w-full items-center gap-2 h-8 px-2 rounded-md text-sm text-ink hover:bg-sunken text-left;
+  }
+  .menu-item[aria-checked="true"] { @apply font-medium; }
+  dialog.modal {
+    @apply m-auto w-[min(40rem,calc(100vw-2rem))] max-h-[calc(100vh-4rem)] rounded-lg border border-line bg-surface p-0 text-ink shadow-[var(--shadow-overlay)];
+  }
+  dialog.modal::backdrop { background: rgb(14 20 26 / 0.45); }
+  dialog.modal[open] { animation: rise 160ms cubic-bezier(.2,.8,.2,1); }
+
+  .toast {
+    @apply pointer-events-auto flex items-start gap-2.5 rounded-md bg-ink text-surface px-3.5 py-2.5 text-sm shadow-[var(--shadow-overlay)];
+    animation: rise 180ms cubic-bezier(.2,.8,.2,1);
+  }
+
+  /* ---------- Tables ---------- */
+  .table { @apply w-full text-sm border-separate border-spacing-0; }
+  .table th { @apply sticky top-0 z-10 bg-canvas text-left text-xs font-medium text-ink-muted px-3 h-9 border-b border-line; }
+  .table td { @apply px-3 h-11 border-b border-line align-middle; }
+  .table tbody tr { @apply hover:bg-surface; }
+
+  /* ---------- Nav ---------- */
+  .nav-link {
+    @apply flex items-center gap-2.5 h-8 px-2 rounded-md text-sm text-ink-muted hover:text-ink hover:bg-sunken;
+  }
+  .nav-link[aria-current="page"] { @apply text-ink font-medium bg-surface shadow-[inset_2px_0_0_var(--mark)]; }
+
+  /* ---------- Prose (task descriptions, comments) ---------- */
+  .prose-plain { @apply text-sm leading-relaxed text-ink max-w-[72ch] whitespace-pre-line break-words; }
+  .mention { @apply font-medium text-ink bg-mark-soft rounded-sm px-0.5; }
+
+  /* ---------- Board ---------- */
+  .board-card { @apply block rounded-md border border-line bg-surface p-2.5 hover:border-line-strong cursor-grab active:cursor-grabbing; }
+  .sortable-ghost { @apply opacity-40; }
+  .sortable-chosen .board-card, .board-card.sortable-chosen { @apply shadow-[var(--shadow-overlay)] border-line-strong; }
+  .sortable-drag { @apply rotate-1; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+.htmx-request .htmx-indicator { opacity: 1; }
+.htmx-indicator { opacity: 0; transition: opacity 150ms; }
+
+/* Inline edit toggles: [data-editable] shows [data-view] until it gets .editing */
+[data-editable] [data-edit] { display: none; }
+[data-editable].editing [data-edit] { display: block; }
+[data-editable].editing [data-view] { display: none; }

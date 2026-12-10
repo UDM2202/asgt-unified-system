@@ -1,0 +1,15 @@
+{% comment %}Usage: {% include "components/field.html" with field=form.email %}{% endcomment %}
+<div class="{{ wrap|default:'' }}">
+  <label for="{{ field.id_for_label }}" class="field-label">{{ label|default:field.label }}{% if not field.field.required and not hide_optional %} <span class="font-normal text-ink-faint">(optional)</span>{% endif %}</label>
+  {% if field.field.widget.input_type == "checkbox" and field.field.widget.allow_multiple_selected %}
+    <div class="grid gap-1.5">
+      {% for opt in field %}
+      <label class="flex items-center gap-2 text-sm">{{ opt.tag }} {{ opt.choice_label }}</label>
+      {% endfor %}
+    </div>
+  {% else %}
+    {{ field|control }}
+  {% endif %}
+  {% if field.errors %}<p class="field-error" id="{{ field.auto_id }}-error">{{ field.errors|join:" " }}</p>
+  {% elif field.help_text and not hide_help %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+</div>

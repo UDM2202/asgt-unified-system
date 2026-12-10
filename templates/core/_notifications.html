@@ -1,0 +1,26 @@
+<div class="flex items-center justify-between px-4 h-11 border-b border-line">
+  <span class="text-sm font-medium">Notifications</span>
+  {% if items %}
+  <button class="btn btn-ghost btn-sm" hx-post="{% url 'core:notifications_read_all' %}" hx-target="#notification-panel"
+          hx-on::after-request="document.getElementById('unread-dot')?.remove()">Mark all as read</button>
+  {% endif %}
+</div>
+<ul class="max-h-[26rem] overflow-y-auto">
+  {% for n in items %}
+  <li>
+    <a href="{% url 'core:notification_open' n.pk %}" class="flex gap-3 px-4 py-3 hover:bg-sunken border-b border-line last:border-0">
+      {% avatar n.actor 26 %}
+      <span class="min-w-0 flex-1">
+        <span class="block text-sm leading-snug {% if n.read_at %}text-ink-muted{% else %}text-ink{% endif %}">{{ n.text }}</span>
+        <span class="block mt-0.5 text-xs text-ink-faint">{{ n.created_at|timesince }} ago</span>
+      </span>
+      {% if not n.read_at %}<span class="mt-1.5 size-2 shrink-0 rounded-full bg-mark" aria-label="Unread"></span>{% endif %}
+    </a>
+  </li>
+  {% empty %}
+  <li class="px-4 py-10 text-center">
+    <p class="text-sm text-ink">You're all caught up</p>
+    <p class="mt-1 text-xs text-ink-faint">Mentions and new assignments show up here.</p>
+  </li>
+  {% endfor %}
+</ul>

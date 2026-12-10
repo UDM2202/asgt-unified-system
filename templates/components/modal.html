@@ -1,0 +1,6 @@
+{% comment %}Modal frame. Blocks: modal_title, modal_body, modal_footer. Forms post with htmx.{% endcomment %}
+<div class="flex items-center justify-between gap-4 px-5 h-13 border-b border-line">
+  <h2 class="font-medium text-[0.9375rem]">{% block modal_title %}{% endblock %}</h2>
+  <button type="button" class="btn btn-ghost btn-icon -mr-2" data-close-modal aria-label="Close">{% icon "x" %}</button>
+</div>
+{% block modal_content %}{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}{% load static %}
+{% block body %}
+<div class="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
+  <div id="sidebar-scrim" class="hidden fixed inset-0 z-30 bg-ink/30 lg:hidden" data-sidebar-toggle></div>
+
+  <aside id="sidebar"
+         class="fixed inset-y-0 left-0 z-40 w-[15.5rem] -translate-x-full transition-transform lg:translate-x-0 lg:sticky lg:top-0 lg:h-dvh
+                flex flex-col bg-canvas border-r border-line">
+    <div class="flex items-center gap-2.5 h-14 px-4 shrink-0">
+      <img src="{% static 'img/mark.svg' %}" alt="" width="24" height="24">
+      <span class="font-semibold text-[0.9375rem]">ASGT Hub</span>
+    </div>
+
+    <div class="px-3 pb-3">
+      <button type="button" class="btn btn-primary w-full justify-between"
+              hx-get="{% url 'tasks:task_create' %}{% if current_project %}?project={{ current_project.key }}{% endif %}"
+              hx-target="#modal-content" data-shortcut="c">
+        <span class="inline-flex items-center gap-1.5">{% icon "plus" 14 %} New task</span>
+        <kbd class="font-sans text-2xs opacity-60 border border-current/30 rounded-sm px-1">C</kbd>
+      </button>
+    </div>
+
+    <nav class="flex-1 overflow-y-auto px-3 pb-4 space-y-6" aria-label="Main">
+      <div class="space-y-0.5">
+        <a href="{% url 'tasks:my_work' %}" class="nav-link" {% if nav_section == 'my_work' %}aria-current="page"{% endif %}>{% icon "inbox" %} My work</a>
+        <a href="{% url 'tasks:task_list' %}" class="nav-link" {% if nav_section == 'tasks' %}aria-current="page"{% endif %}>{% icon "list" %} All tasks</a>
+        <a href="{% url 'tasks:project_list' %}" class="nav-link" {% if nav_section == 'projects' %}aria-current="page"{% endif %}>{% icon "folder" %} Projects</a>
+        {% if is_manager %}
+        <a href="{% url 'accounts:team' %}" class="nav-link" {% if nav_section == 'team' %}aria-current="page"{% endif %}>
+          {% icon "users" %} Team
+          {% if pending_signups %}<span class="ml-auto chip !bg-mark !text-[#15202b] !border-transparent num">{{ pending_signups }}</span>{% endif %}
+        </a>
+        {% endif %}
+      </div>
+
+      {% for product in nav_products %}
+      <div>
+        <div class="flex items-center gap-2 px-2 mb-1 text-xs text-ink-faint">
+          <span class="size-2 rounded-[2px]" style="background:{{ product.color }}"></span>
+          <span title="{{ product.full_name }}">{{ product.name }}</span>
+        </div>
+        <div class="space-y-0.5">
+          {% for project in product.nav_projects %}
+          <a href="{% url 'tasks:project_board' project.key %}" class="nav-link"
+             {% if current_project.pk == project.pk %}aria-current="page"{% endif %}>
+            <span class="key w-9 shrink-0">{{ project.key }}</span><span class="truncate">{{ project.name }}</span>
+          </a>
+          {% empty %}
+          <p class="px-2 text-xs text-ink-faint">No active projects</p>
+          {% endfor %}
+        </div>
+      </div>
+      {% empty %}
+      <p class="px-2 text-xs text-ink-faint leading-relaxed">You haven't been added to a product yet. Ask a manager to give you access.</p>
+      {% endfor %}
+    </nav>
+
+    <div class="border-t border-line p-3">
+      <details class="relative" data-menu>
+        <summary class="list-none flex items-center gap-2.5 rounded-md p-1.5 hover:bg-sunken cursor-pointer [&::-webkit-details-marker]:hidden">
+          {% avatar request.user 28 %}
+          <span class="min-w-0 flex-1">
+            <span class="block text-sm font-medium truncate">{{ request.user.full_name }}</span>
+            <span class="block text-xs text-ink-faint">{{ request.user.get_role_display }}</span>
+          </span>
+          {% icon "chevron-down" 14 "text-ink-faint" %}
+        </summary>
+        <div class="menu bottom-full mb-2 left-0 w-full">
+          <div class="px-2 pt-1.5 pb-1 text-xs text-ink-faint">Theme</div>
+          <div class="grid grid-cols-3 gap-1 px-1 pb-1" role="radiogroup" aria-label="Theme">
+            {% for value, label, ic in theme_choices %}
+            <button type="button" role="radio" data-theme-choice="{{ value }}"
+                    class="flex flex-col items-center gap-1 rounded-md py-1.5 text-2xs text-ink-muted hover:bg-sunken aria-checked:bg-sunken aria-checked:text-ink">
+              {% icon ic 14 %}{{ label }}
+            </button>
+            {% endfor %}
+          </div>
+          <div class="my-1 border-t border-line"></div>
+          <a href="{% url 'accounts:profile' %}" class="menu-item">{% icon "settings" 14 "text-ink-muted" %} Account settings</a>
+          {% if is_manager %}<a href="{% url 'tasks:label_list' %}" class="menu-item">{% icon "tag" 14 "text-ink-muted" %} Labels</a>{% endif %}
+          <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
+            <button class="menu-item">{% icon "logout" 14 "text-ink-muted" %} Log out</button>
+          </form>
+        </div>
+      </details>
+    </div>
+  </aside>
+
+  <div class="min-w-0 flex flex-col">
+    <header class="sticky top-0 z-20 bg-canvas/90 backdrop-blur border-b border-line">
+      <div class="flex items-center gap-3 h-14 px-4 sm:px-6">
+        <button type="button" class="btn btn-ghost btn-icon lg:hidden" data-sidebar-toggle aria-label="Open navigation">{% icon "menu" %}</button>
+        <div class="min-w-0 flex-1 flex items-center gap-2 text-sm">{% block breadcrumbs %}{% endblock %}</div>
+        {% block header_actions %}{% endblock %}
+        <details class="relative" data-menu>
+          <summary class="list-none btn btn-ghost btn-icon relative [&::-webkit-details-marker]:hidden" aria-label="Notifications"
+                   hx-get="{% url 'core:notifications' %}" hx-target="#notification-panel" hx-trigger="click once">
+            {% icon "bell" %}
+            {% if unread_notifications %}<span class="absolute top-1.5 right-1.5 size-2 rounded-full bg-mark ring-2 ring-canvas" id="unread-dot"></span>{% endif %}
+          </summary>
+          <div class="menu right-0 mt-2 w-[22rem] p-0" id="notification-panel">
+            <p class="p-4 text-sm text-ink-faint">Loading…</p>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main class="flex-1 min-w-0">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
