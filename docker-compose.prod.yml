@@ -1,0 +1,63 @@
+# Production on a single VPS:  docker compose -f docker-compose.prod.yml up -d --build
+# Caddy terminates HTTPS (free Let's Encrypt certificates) and proxies to gunicorn.
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    DJANGO_SETTINGS_MODULE: asgt_hub.settings.prod
+  volumes:
+    - media:/app/media
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  web:
+    <<: *app
+    command: sh -c "python manage.py migrate --noinput && gunicorn asgt_hub.wsgi:application --bind 0.0.0.0:8000 --workers 3 --access-logfile -"
+
+  worker:
+    <<: *app
+    command: celery -A asgt_hub worker --loglevel=info --concurrency=2
+
+  beat:
+    <<: *app
+    command: celery -A asgt_hub beat --loglevel=info --schedule /tmp/celerybeat-schedule
+
+  db:
+    image: postgres:17-alpine
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:
+  caddy_data:
+  caddy_config:
