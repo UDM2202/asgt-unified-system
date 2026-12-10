@@ -7,8 +7,10 @@
          class="fixed inset-y-0 left-0 z-40 w-[15.5rem] -translate-x-full transition-transform lg:translate-x-0 lg:sticky lg:top-0 lg:h-dvh
                 flex flex-col bg-canvas border-r border-line">
     <div class="flex items-center gap-2.5 h-14 px-4 shrink-0">
-      <img src="{% static 'img/mark.svg' %}" alt="" width="24" height="24">
-      <span class="font-semibold text-[0.9375rem]">ASGT Hub</span>
+      <a href="/" class="flex items-center gap-2.5" aria-label="ASGT Hub home">
+        <span class="inline-grid place-items-center rounded dark:bg-white dark:px-1 dark:py-0.5"><img src="{% static 'img/asgt-logo-transparent.png' %}" alt="ASGT" class="h-7 w-auto"></span>
+        <span class="font-semibold text-[0.9375rem]">Hub</span>
+      </a>
     </div>
 
     <div class="px-3 pb-3">
