@@ -1,0 +1,12 @@
+{
+  "name": "asgt-hub",
+  "private": true,
+  "scripts": {
+    "css:build": "tailwindcss -i assets/app.css -o static/dist/app.css --minify",
+    "css:watch": "tailwindcss -i assets/app.css -o static/dist/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.11",
+    "tailwindcss": "^4.1.11"
+  }
+}

@@ -1,0 +1,56 @@
+# Local development stack.  `docker compose up` then open http://localhost:8000
+x-app: &app
+  build:
+    context: .
+    args:
+      REQUIREMENTS: requirements-dev.txt
+  env_file: .env
+  environment:
+    DJANGO_SETTINGS_MODULE: asgt_hub.settings.dev
+  volumes:
+    - .:/app
+  user: root
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_started
+
+services:
+  web:
+    <<: *app
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+
+  worker:
+    <<: *app
+    command: celery -A asgt_hub worker --loglevel=info
+
+  beat:
+    <<: *app
+    command: celery -A asgt_hub beat --loglevel=info --schedule /tmp/celerybeat-schedule
+
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-asgt_hub}
+      POSTGRES_USER: ${POSTGRES_USER:-asgt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-asgt}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+
+volumes:
+  pgdata:

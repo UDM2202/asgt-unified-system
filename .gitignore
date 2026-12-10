@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.env
+.venv/
+venv/
+media/
+staticfiles/
+node_modules/
+.pytest_cache/
+.coverage
+htmlcov/
+celerybeat-schedule*
+*.sqlite3
+.DS_Store
+.idea/
+.vscode/
