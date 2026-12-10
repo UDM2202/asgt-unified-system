@@ -1,0 +1,20 @@
+{% extends "components/modal.html" %}
+{% block modal_title %}Invite a person{% endblock %}
+{% block modal_content %}
+<form hx-post="{% url 'accounts:invite' %}" hx-target="#modal-content" novalidate>
+  <div class="px-5 py-5 space-y-4">
+    <p class="text-sm text-ink-muted">They'll get an email with a link to set their password.</p>
+    <div class="grid sm:grid-cols-2 gap-4">
+      {% include "components/field.html" with field=form.full_name %}
+      {% include "components/field.html" with field=form.email %}
+    </div>
+    {% include "components/field.html" with field=form.role %}
+    {% include "components/field.html" with field=form.products label="Product access" hide_optional=True %}
+    <p class="field-help -mt-2">Admins and Managers see every product whatever you tick here.</p>
+  </div>
+  <div class="flex justify-end gap-2 px-5 py-3 border-t border-line bg-canvas rounded-b-lg">
+    <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+    <button class="btn btn-primary">Send invite</button>
+  </div>
+</form>
+{% endblock %}

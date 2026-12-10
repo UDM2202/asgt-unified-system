@@ -1,0 +1,9 @@
+{% autoescape off %}Hi {{ user.get_short_name }},
+
+{{ inviter.full_name }} has invited you to ASGT Hub, where the ASGT team plans and tracks work on SDH and PREP J.
+
+Set your password here (the link works once and lasts 3 days):
+{{ link }}
+
+Your login email is {{ user.email }}.
+{% endautoescape %}

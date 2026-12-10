@@ -1,0 +1,88 @@
+{% extends "layouts/app.html" %}
+{% block title %}Team{% endblock %}
+{% block breadcrumbs %}<span class="font-medium">Team</span><span class="text-ink-faint num">{{ active|length }}</span>{% endblock %}
+{% block header_actions %}
+<button class="btn btn-secondary" hx-get="{% url 'accounts:invite' %}" hx-target="#modal-content">{% icon "plus" 14 %} Invite person</button>
+{% endblock %}
+{% block content %}
+<div class="px-4 sm:px-6 py-6 space-y-8">
+  {% if pending %}
+  <section aria-labelledby="pending-h">
+    <h2 id="pending-h" class="font-medium flex items-center gap-2">Waiting for approval <span class="chip num !bg-mark !border-transparent !text-[#15202b]">{{ pending|length }}</span></h2>
+    <p class="mt-1 text-xs text-ink-muted">These people signed up themselves. Approve them and choose which products they can see.</p>
+    <ul class="mt-3 rounded-lg border border-line bg-surface divide-y divide-line">
+      {% for p in pending %}
+      <li class="flex items-center gap-3 px-4 py-3">
+        {% avatar p 32 %}
+        <div class="min-w-0 flex-1">
+          <p class="font-medium truncate">{{ p.full_name }}</p>
+          <p class="text-xs text-ink-muted truncate">{{ p.email }}, requested {{ p.date_joined|timesince }} ago</p>
+        </div>
+        <button class="btn btn-primary btn-sm" hx-get="{% url 'accounts:edit_user' p.pk %}" hx-target="#modal-content">Review</button>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section aria-label="Active people">
+    <div class="overflow-x-auto rounded-lg border border-line bg-surface">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Role</th><th>Products</th><th class="w-px"></th></tr></thead>
+        <tbody>
+          {% for p in active %}
+          <tr>
+            <td>
+              <div class="flex items-center gap-3">
+                {% avatar p 28 %}
+                <div class="min-w-0">
+                  <p class="font-medium truncate">{{ p.full_name }}{% if p.pk == request.user.pk %} <span class="font-normal text-ink-faint">(you)</span>{% endif %}</p>
+                  <p class="text-xs text-ink-muted truncate">{{ p.email }}</p>
+                </div>
+              </div>
+            </td>
+            <td>
+              {{ p.get_role_display }}
+              {% if p.is_invited %}<span class="chip ml-1">Invite sent</span>{% endif %}
+            </td>
+            <td>
+              {% if p.role != "staff" %}<span class="text-ink-muted">All products</span>
+              {% else %}
+                <div class="flex flex-wrap gap-1">
+                {% for pr in p.products.all %}<span class="chip"><span class="size-1.5 rounded-[1px]" style="background:{{ pr.color }}"></span>{{ pr.name }}</span>
+                {% empty %}<span class="text-ink-faint">No access yet</span>{% endfor %}
+                </div>
+              {% endif %}
+            </td>
+            <td class="text-right whitespace-nowrap">
+              {% if p.is_invited %}
+              <button class="btn btn-ghost btn-sm" hx-post="{% url 'accounts:resend_invite' p.pk %}" hx-swap="none">Resend invite</button>
+              {% endif %}
+              {% if is_admin or p.role == "staff" or p.pk == request.user.pk %}
+              <button class="btn btn-ghost btn-sm" hx-get="{% url 'accounts:edit_user' p.pk %}" hx-target="#modal-content">Edit</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if inactive %}
+  <section aria-labelledby="inactive-h">
+    <h2 id="inactive-h" class="font-medium text-ink-muted">Deactivated</h2>
+    <ul class="mt-3 rounded-lg border border-line divide-y divide-line">
+      {% for p in inactive %}
+      <li class="flex items-center gap-3 px-4 py-2.5 text-ink-muted">
+        {% avatar p 24 %}<span class="flex-1 truncate">{{ p.full_name }} <span class="text-ink-faint">{{ p.email }}</span></span>
+        {% if is_admin or p.role == "staff" %}
+        <button class="btn btn-ghost btn-sm" hx-post="{% url 'accounts:set_active' p.pk %}" hx-vals='{"active": "1"}'>Reactivate</button>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

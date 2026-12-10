@@ -1,0 +1,21 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold tracking-tight">Log in</h1>
+<p class="mt-2 text-ink-muted">Use the email your team account was created with.</p>
+<form method="post" class="mt-8 space-y-4" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "components/form_errors.html" %}
+  {% include "components/field.html" with field=form.email label="Email" %}
+  <div>
+    <div class="flex items-baseline justify-between">
+      <label for="{{ form.password.id_for_label }}" class="field-label">Password</label>
+      <a href="{% url 'accounts:password_reset' %}" class="text-xs text-ink-muted hover:text-ink underline-offset-2 hover:underline">Forgot it?</a>
+    </div>
+    {{ form.password|control }}
+  </div>
+  <button class="btn btn-primary w-full h-9">Log in</button>
+</form>
+<p class="mt-8 text-sm text-ink-muted">New to the team? <a class="text-ink font-medium underline underline-offset-2 decoration-line-strong hover:decoration-ink" href="{% url 'accounts:signup' %}">Request an account</a></p>
+{% endblock %}

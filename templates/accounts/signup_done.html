@@ -1,0 +1,7 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Request sent{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold tracking-tight">Request sent</h1>
+<p class="mt-3 text-ink-muted leading-relaxed">An admin has been told about your request. You'll get an email when your account is approved, and then you can log in.</p>
+<a href="{% url 'accounts:login' %}" class="btn btn-secondary mt-8">Back to log in</a>
+{% endblock %}

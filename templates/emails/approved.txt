@@ -1,0 +1,5 @@
+{% autoescape off %}Hi {{ user.get_short_name }},
+
+Your ASGT Hub account has been approved. You can log in now:
+{{ site_url }}/accounts/login/
+{% endautoescape %}

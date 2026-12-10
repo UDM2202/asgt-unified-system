@@ -1,0 +1,25 @@
+{% extends "components/modal.html" %}
+{% block modal_title %}{% if approving %}Approve {{ person.full_name }}{% else %}Edit {{ person.full_name }}{% endif %}{% endblock %}
+{% block modal_content %}
+<form hx-post="{% url 'accounts:edit_user' person.pk %}" hx-target="#modal-content" novalidate>
+  <div class="px-5 py-5 space-y-4">
+    <div class="flex items-center gap-3 rounded-md bg-canvas border border-line px-3 py-2.5">
+      {% avatar person 32 %}
+      <div class="min-w-0"><p class="text-sm truncate">{{ person.email }}</p><p class="text-xs text-ink-faint">@{{ person.handle }}</p></div>
+    </div>
+    {% include "components/field.html" with field=form.full_name %}
+    {% include "components/field.html" with field=form.role %}
+    {% include "components/field.html" with field=form.products label="Product access" hide_optional=True %}
+    <p class="field-help -mt-2">Admins and Managers see every product whatever you tick here.</p>
+  </div>
+  <div class="flex items-center gap-2 px-5 py-3 border-t border-line bg-canvas rounded-b-lg">
+    {% if not approving and person.pk != request.user.pk %}
+    <button type="button" class="btn btn-danger" hx-post="{% url 'accounts:set_active' person.pk %}" hx-vals='{"active": "0"}'
+            hx-confirm="Deactivate {{ person.full_name }}? They won't be able to log in.">Deactivate</button>
+    {% endif %}
+    <span class="flex-1"></span>
+    <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+    <button class="btn btn-primary">{% if approving %}Approve and give access{% else %}Save changes{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

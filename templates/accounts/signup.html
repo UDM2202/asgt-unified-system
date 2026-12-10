@@ -1,0 +1,15 @@
+{% extends "layouts/auth.html" %}
+{% block title %}Request an account{% endblock %}
+{% block content %}
+<h1 class="text-2xl font-semibold tracking-tight">Request an account</h1>
+<p class="mt-2 text-ink-muted">An admin reviews every request and decides which products you can see.</p>
+<form method="post" class="mt-8 space-y-4" novalidate>
+  {% csrf_token %}
+  {% include "components/form_errors.html" %}
+  {% include "components/field.html" with field=form.full_name %}
+  {% include "components/field.html" with field=form.email %}
+  {% include "components/field.html" with field=form.password %}
+  <button class="btn btn-primary w-full h-9">Send request</button>
+</form>
+<p class="mt-8 text-sm text-ink-muted">Already have an account? <a class="text-ink font-medium underline underline-offset-2 decoration-line-strong hover:decoration-ink" href="{% url 'accounts:login' %}">Log in</a></p>
+{% endblock %}
