@@ -49,10 +49,10 @@ The network on the dev machine is slow. Avoid adding Docker images or big packag
 
 ## UI rules (the user cares a lot about this)
 
-The "drawing office" direction: cool drafting-film greys, slate ink, and highlighter yellow (`--mark`) used
-sparingly for selection and the active state. The signature element is the **title block** (`.titleblock`),
+The "drawing office" direction: cool drafting-film greys, slate ink, and ASGT brand blue (`--mark`, from
+`brand/asgt-logo.png`) as the single accent, used sparingly for selection, focus and the active state. Primary
+buttons stay ink. Status colours avoid blue so they never read as the brand accent. The signature element is the **title block** (`.titleblock`),
 used for project headers, the task properties panel and summaries. Font: IBM Plex Sans, with Plex Mono only for
 identifiers. Use sentence case. No all-caps eyebrow labels, no gradients, no emoji, and no "→" in buttons.
 Button labels say exactly what they do. Use semantic colour tokens (`bg-surface`, `text-ink-muted`, ...) so
-light and dark modes both work. Don't hardcode colours. Brand assets are pending in `/brand`; swap the tokens in
-`assets/app.css` when they arrive.
+light and dark modes both work. Don't hardcode colours. The logo lives in `/brand`.

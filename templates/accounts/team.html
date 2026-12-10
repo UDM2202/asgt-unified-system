@@ -8,7 +8,7 @@
 <div class="px-4 sm:px-6 py-6 space-y-8">
   {% if pending %}
   <section aria-labelledby="pending-h">
-    <h2 id="pending-h" class="font-medium flex items-center gap-2">Waiting for approval <span class="chip num !bg-mark !border-transparent !text-[#15202b]">{{ pending|length }}</span></h2>
+    <h2 id="pending-h" class="font-medium flex items-center gap-2">Waiting for approval <span class="chip num !bg-mark !border-transparent !text-on-mark">{{ pending|length }}</span></h2>
     <p class="mt-1 text-xs text-ink-muted">These people signed up themselves. Approve them and choose which products they can see.</p>
     <ul class="mt-3 rounded-lg border border-line bg-surface divide-y divide-line">
       {% for p in pending %}

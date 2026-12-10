@@ -10,7 +10,7 @@
 /*
   ASGT Hub design tokens: "drawing office".
   Semantic colours are CSS variables so light/dark swap without dark: prefixes in templates.
-  Swap brand values here once the ASGT brand files land in /brand.
+  Brand: ASGT blue (from brand/asgt-logo.png) is the single accent.
 */
 :root {
   --canvas: #f3f5f7;   /* drafting film */
@@ -21,15 +21,16 @@
   --ink: #15202b;      /* technical pen ink */
   --ink-muted: #5b6875;
   --ink-faint: #8a96a3;
-  --mark: #f2c230;     /* highlighter */
-  --mark-soft: #fbefc4;
+  --mark: #0e5ab8;     /* ASGT brand blue */
+  --mark-soft: #e2ecf9;
+  --on-mark: #ffffff;
   --danger: #c8372d;
   --success: #1a7f52;
 
   --s-backlog: #8a96a3;
   --s-todo: #5b6875;
-  --s-progress: #1f63d6;
-  --s-review: #b26a00;
+  --s-progress: #c98a00;
+  --s-review: #7a52c7;
   --s-done: #1a7f52;
 }
 
@@ -42,15 +43,16 @@
   --ink: #e4e9ee;
   --ink-muted: #97a3af;
   --ink-faint: #66727e;
-  --mark: #f2c230;
-  --mark-soft: #3a3115;
+  --mark: #3b82e6;
+  --mark-soft: #16294a;
+  --on-mark: #ffffff;
   --danger: #ef6a5f;
   --success: #3fbf86;
 
   --s-backlog: #66727e;
   --s-todo: #97a3af;
-  --s-progress: #5b95f5;
-  --s-review: #e0a03a;
+  --s-progress: #e3a92b;
+  --s-review: #a585ec;
   --s-done: #3fbf86;
 }
 
@@ -68,6 +70,7 @@
   --color-ink-faint: var(--ink-faint);
   --color-mark: var(--mark);
   --color-mark-soft: var(--mark-soft);
+  --color-on-mark: var(--on-mark);
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-s-backlog: var(--s-backlog);
@@ -111,7 +114,7 @@
     @apply bg-canvas text-ink font-sans text-sm;
     font-feature-settings: "ss02";
   }
-  ::selection { background: var(--mark); color: #15202b; }
+  ::selection { background: var(--mark); color: var(--on-mark); }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
   [x-cloak], [hidden] { display: none !important; }
   .num { font-variant-numeric: tabular-nums; }
@@ -137,7 +140,7 @@
   .input, .select, .textarea {
     @apply block w-full rounded-md border border-line-strong bg-surface px-2.5 text-sm text-ink
       placeholder:text-ink-faint transition-[border-color,box-shadow] duration-100
-      focus:outline-none focus:border-ink focus:ring-2 focus:ring-mark/60;
+      focus:outline-none focus:border-mark focus:ring-2 focus:ring-mark/35;
   }
   .input, .select { @apply h-8; }
   .textarea { @apply py-2 leading-relaxed min-h-24; }

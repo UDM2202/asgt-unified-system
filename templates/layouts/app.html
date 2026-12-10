@@ -28,7 +28,7 @@
         {% if is_manager %}
         <a href="{% url 'accounts:team' %}" class="nav-link" {% if nav_section == 'team' %}aria-current="page"{% endif %}>
           {% icon "users" %} Team
-          {% if pending_signups %}<span class="ml-auto chip !bg-mark !text-[#15202b] !border-transparent num">{{ pending_signups }}</span>{% endif %}
+          {% if pending_signups %}<span class="ml-auto chip !bg-mark !text-on-mark !border-transparent num">{{ pending_signups }}</span>{% endif %}
         </a>
         {% endif %}
       </div>
