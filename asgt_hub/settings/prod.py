@@ -11,3 +11,7 @@ CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=60 * 60 * 24 * 30)
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
+
+# HSTS covers only the hub's own hostname. Including subdomains or joining the browser preload list would force
+# HTTPS on every other ASGT subdomain and is hard to undo, so those two checks are silenced on purpose.
+SILENCED_SYSTEM_CHECKS = ["security.W005", "security.W021"]

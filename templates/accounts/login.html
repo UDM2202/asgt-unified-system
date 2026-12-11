@@ -6,7 +6,11 @@
 <form method="post" class="mt-8 space-y-4" novalidate>
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
-  {% include "components/form_errors.html" %}
+  {% if locked_minutes %}
+  <div class="rounded-md border border-danger/40 bg-danger/5 px-3 py-2.5 text-sm text-danger" role="alert">
+    <p>Too many failed attempts. Wait {{ locked_minutes }} minutes and try again, or <a class="underline underline-offset-2" href="{% url 'accounts:password_reset' %}">reset your password</a>.</p>
+  </div>
+  {% else %}{% include "components/form_errors.html" %}{% endif %}
   {% include "components/field.html" with field=form.email label="Email" %}
   <div>
     <div class="flex items-baseline justify-between">

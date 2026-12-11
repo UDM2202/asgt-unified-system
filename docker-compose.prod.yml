@@ -6,6 +6,7 @@ x-app: &app
   env_file: .env
   environment:
     DJANGO_SETTINGS_MODULE: asgt_hub.settings.prod
+    BACKUP_DIR: /backups
   volumes:
     - media:/app/media
   restart: unless-stopped
@@ -23,6 +24,9 @@ services:
   worker:
     <<: *app
     command: celery -A asgt_hub worker --loglevel=info --concurrency=2
+    volumes:
+      - media:/app/media
+      - ./backups:/backups:ro   # read-only, so the daily check can see the latest backup
 
   beat:
     <<: *app
@@ -41,6 +45,22 @@ services:
 
   redis:
     image: redis:7-alpine
+    restart: unless-stopped
+
+  # Nightly database dump and uploads archive into ./backups. Uses the Postgres image, so nothing new to download.
+  backup:
+    image: postgres:17-alpine
+    env_file: .env
+    environment:
+      TZ: WAT-1   # Lagos time (UTC+1, no daylight saving) without needing tzdata
+    command: /deploy/backup.sh
+    volumes:
+      - ./deploy:/deploy:ro
+      - ./backups:/backups
+      - media:/media
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
 
   caddy:

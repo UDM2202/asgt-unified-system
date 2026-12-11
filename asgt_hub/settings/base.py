@@ -102,6 +102,21 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 EMAIL_CONFIG = env.email("EMAIL_URL", default="consolemail://")
 globals().update(EMAIL_CONFIG)
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="ASGT Hub <hub@localhost>")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Who gets an email when a page crashes (500) or a background job fails. Comma-separated addresses.
+ADMINS = [(addr, addr) for addr in env.list("ERROR_EMAILS", default=[])]
+
+# Shared by every gunicorn worker, so limits like login throttling hold across processes.
+# Database 1, so it never mixes with the Celery broker on database 0.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env("CACHE_URL", default="redis://redis:6379/1"),
+    }
+}
+# Failed logins allowed per email (and 3x that per IP address) in LOGIN_LOCKOUT_MINUTES.
+LOGIN_MAX_FAILURES = env.int("LOGIN_MAX_FAILURES", default=8)
+LOGIN_LOCKOUT_MINUTES = env.int("LOGIN_LOCKOUT_MINUTES", default=15)
 
 CELERY_BROKER_URL = env("REDIS_URL", default="redis://redis:6379/0")
 CELERY_RESULT_BACKEND = None
@@ -113,7 +128,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.reports.tasks.send_weekly_reports",
         "schedule": crontab(minute=0, hour=8, day_of_week="mon"),
     },
+    "check-backups": {"task": "apps.core.tasks.check_backups", "schedule": crontab(minute=0, hour=9)},
 }
+# Where the backup service writes (production only). The daily check emails ERROR_EMAILS if it goes stale.
+BACKUP_DIR = env("BACKUP_DIR", default="")
 
 # Fernet key used to encrypt integration credentials at rest.
 FIELD_ENCRYPTION_KEY = env("FIELD_ENCRYPTION_KEY", default="")

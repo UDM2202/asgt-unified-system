@@ -78,3 +78,13 @@ def run_on_commit(monkeypatch):
     """Emails are queued with transaction.on_commit. Tests run inside a transaction that never
     commits, so run those callbacks straight away."""
     monkeypatch.setattr("django.db.transaction.on_commit", lambda func, using=None, robust=False: func())
+
+
+@pytest.fixture(autouse=True)
+def clear_cache():
+    """Login throttling counts live in the cache; don't let them leak between tests."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+    cache.clear()

@@ -14,3 +14,4 @@ celerybeat-schedule*
 .DS_Store
 .idea/
 .vscode/
+backups/

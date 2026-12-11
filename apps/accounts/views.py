@@ -24,6 +24,7 @@ from apps.events.models import EventType
 from apps.events.services import emit
 
 from .forms import InviteForm, LoginForm, ProfileForm, SignupForm, UserAccessForm
+from . import throttle
 from .models import User
 from .permissions import can_edit_user, manager_required
 
@@ -43,12 +44,23 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect(settings.LOGIN_REDIRECT_URL)
     form = LoginForm(request, data=request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        login(request, form.user)
-        next_url = request.POST.get("next") or request.GET.get("next")
-        if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
-            return redirect(next_url)
-        return redirect(settings.LOGIN_REDIRECT_URL)
+    if request.method == "POST":
+        email = request.POST.get("email", "")
+        if throttle.is_locked(request, email):
+            ctx = {
+                "form": LoginForm(request, initial={"email": email}),
+                "next": request.POST.get("next", ""),
+                "locked_minutes": settings.LOGIN_LOCKOUT_MINUTES,
+            }
+            return render(request, "accounts/login.html", ctx, status=429)
+        if form.is_valid():
+            throttle.clear(request, email)
+            login(request, form.user)
+            next_url = request.POST.get("next") or request.GET.get("next")
+            if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
+                return redirect(next_url)
+            return redirect(settings.LOGIN_REDIRECT_URL)
+        throttle.record_failure(request, email)
     return render(request, "accounts/login.html", {"form": form, "next": request.GET.get("next", "")})
 
 
@@ -101,6 +113,7 @@ class SetPasswordView(auth_views.PasswordResetConfirmView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
+        throttle.clear(self.request, form.user.email)  # proving you own the inbox lifts a login lockout
         messages.success(self.request, "Welcome to ASGT Hub." if self.invite else "Your password has been changed.")
         return response
 

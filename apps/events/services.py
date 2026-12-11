@@ -2,6 +2,8 @@ from contextvars import ContextVar
 
 from django.dispatch import Signal
 
+from apps.core.bulk import bulk_import
+
 from .models import Event
 
 # Sent after every event is written. The automation engine listens to this.
@@ -16,6 +18,8 @@ def emit(type, *, actor=None, product=None, **payload):
     run_id = current_automation_run.get()
     if run_id:
         payload["via_automation"] = str(run_id)
+    if bulk_import.get():
+        payload["imported"] = True
     event = Event.objects.create(
         type=type,
         actor=actor if actor and actor.is_authenticated else None,

@@ -41,6 +41,12 @@ The network on the dev machine is slow. Avoid adding Docker images or big packag
   (same filters as All tasks). `tasks.send_weekly_reports` runs Monday 08:00 for users with `weekly_report` on.
   Charts are server-rendered HTML and CSS, with no chart library. A `[data-tip]` element shows its
   `<template data-tip-body>` as a tooltip (`app.js`), and every chart has a "Show as a table" fallback.
+- Ops: `deploy/` has `deploy.sh` (update the server), `backup.sh` (run by the prod `backup` service; nightly
+  pg_dump plus a media tarball into `./backups`) and `restore.sh`. `core.tasks.check_backups` emails `ADMINS`
+  (`ERROR_EMAILS`) when backups go stale, and `asgt_hub/celery.py` emails them when a job fails for good.
+  `accounts/throttle.py` locks logins through the Redis cache (database 1). `tasks` has the
+  `import_tasks` command (CSV, validates every row first). It wraps writes in `core.bulk.importing()`, which
+  keeps services and events but skips notifications and automations.
 - `templates/`: `base.html`, `layouts/{app,auth}.html`, `components/`, with one folder per app. Partials start with `_`.
 - `assets/app.css`: Tailwind source with the design tokens. `static/js/app.js`: all client JS.
   `static/vendor`: htmx and SortableJS.

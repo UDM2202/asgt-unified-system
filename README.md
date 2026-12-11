@@ -61,18 +61,80 @@ All configuration comes from `.env` (see `.env.example`).
 
 ## Deploy to a VPS
 
-1. Point a DNS A record for your domain at the server and open ports 80 and 443.
-2. Install Docker, clone the repo, `cp .env.example .env` and fill it in with `DEBUG=false`, your `DOMAIN`,
-   `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS=https://<domain>`, `SITE_URL=https://<domain>`, strong database
-   credentials and real SMTP settings.
-3. `docker compose -f docker-compose.prod.yml up -d --build`
-4. `docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser`
+Everything runs from `docker-compose.prod.yml`: the app, Celery worker and beat, Postgres, Redis, Caddy (free
+HTTPS from Let's Encrypt) and a nightly backup service. A 2 GB VPS is enough for the team.
 
-Caddy gets and renews the HTTPS certificate automatically. Uploaded files live in the `media` volume and the
-database in `pgdata`; back both up.
+### First time
+
+1. Point a DNS A record for your domain (for example `hub.asgt.example`) at the server. Open ports 80 and 443.
+2. Install Docker and Git, then clone the repo:
+   `git clone https://github.com/UDM2202/asgt-unified-system.git && cd asgt-unified-system`
+3. `cp .env.example .env` and fill it in:
+   - `DEBUG=false`, `DOMAIN`, `ALLOWED_HOSTS=<domain>`, `CSRF_TRUSTED_ORIGINS=https://<domain>`,
+     `SITE_URL=https://<domain>`
+   - `SECRET_KEY`: `python3 -c "import secrets; print(secrets.token_urlsafe(50))"`
+   - `FIELD_ENCRYPTION_KEY`: the command in `.env.example`. Keep a copy somewhere safe, outside the server.
+   - A strong `POSTGRES_PASSWORD`, and the same password in `DATABASE_URL`.
+   - Email: `EMAIL_URL` for a real SMTP service and `DEFAULT_FROM_EMAIL`. Free options: Brevo (300 emails a
+     day) or a Gmail account with an app password (`EMAIL_URL=submission://you%40gmail.com:app-password@smtp.gmail.com:587`).
+   - `ERROR_EMAILS`: who hears about crashes, failed background jobs and stopped backups.
+4. `docker compose -f docker-compose.prod.yml up -d --build`
+5. Create the first admin: `docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser`
+6. Check email works: `docker compose -f docker-compose.prod.yml exec web python manage.py sendtestemail you@example.com`
+   and `... sendtestemail --admins` for the error address.
+7. Take a first backup: `docker compose -f docker-compose.prod.yml exec backup /deploy/backup.sh now`
+
+### Updating
+
+On the server, from the repository folder: `deploy/deploy.sh`. It pulls `main`, rebuilds, runs Django's
+production checks and restarts everything. Migrations run when the web container starts.
 
 The compiled CSS (`static/dist/app.css`) is committed, so the server doesn't need Node. Run `npm run css:build`
 and commit the result whenever you change templates or `assets/app.css`.
+
+### Backups
+
+The `backup` service writes `backups/db-<date>.dump` (the database) and `backups/media-<date>.tar.gz` (uploaded
+files) every night at `BACKUP_HOUR` (02:00 Lagos time by default) and keeps `BACKUP_KEEP_DAYS` (14) days.
+A daily check emails `ERROR_EMAILS` if no backup has been written for 36 hours.
+
+These copies are on the same server, so they don't survive losing the server. Copy them somewhere else
+regularly, for example with a nightly `rclone copy backups/ gdrive:asgt-hub-backups` (rclone is free and
+works with Google Drive).
+
+To restore: `deploy/restore.sh backups/db-<date>.dump [backups/media-<date>.tar.gz]`. It asks you to type
+RESTORE, stops the app, replaces the data and starts the app again.
+
+### Safety nets
+
+- A crashed page (500) or a background job that fails after its retries sends an email to `ERROR_EMAILS`.
+- Logins lock for 15 minutes after 8 failed attempts on one email, or 24 from one IP address
+  (`LOGIN_MAX_FAILURES`, `LOGIN_LOCKOUT_MINUTES`). Resetting the password by email lifts the lock for that account.
+- Logs: `docker compose -f docker-compose.prod.yml logs -f web worker beat backup`
+
+## Bring the team in
+
+1. **Products and access.** SDH, PREP J and Internal already exist. Invite people from **Team**, choose their
+   role and the products they can see. Staff only see their own products; Managers and Admins see everything.
+   People can also request an account from the login page; an Admin or Manager approves them under **Team**.
+2. **Projects.** Create each project under **Projects**, with a short key (like `LCE`) that prefixes its task
+   numbers. Keys can't be changed later.
+3. **Existing tasks.** Export the old spreadsheet as CSV (in Excel: Save As, "CSV UTF-8"). Copy it to the
+   server and check it first:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml exec -T web python manage.py import_tasks - --project LCE --dry-run < lce.csv
+   docker compose -f docker-compose.prod.yml exec -T web python manage.py import_tasks - --project LCE --as you@asgt.example < lce.csv
+   ```
+
+   Only a Title column is required. Status, Priority, Assignee (email, @handle or name), Due date (day first:
+   31/12/2026), Estimate, Labels, Description, External link, Created and Completed are used when present.
+   Every row is checked first, and nothing is imported if any row has a problem; the errors list the row
+   numbers. Imports don't notify anyone or run automations unless you add `--notify`. Include Completed dates
+   for finished work, or it all counts as completed on import day in the dashboard.
+4. **Integrations.** Connect GitHub, Slack and WhatsApp under **Integrations** (see below), then turn on the
+   automations you want under **Automations**.
+5. **Weekly email.** Ask people to tick "Email me the weekly report" under Account settings if they want it.
 
 ## Automations and integrations
 
