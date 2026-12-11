@@ -25,6 +25,8 @@
     <nav class="flex-1 overflow-y-auto px-3 pb-4 space-y-6" aria-label="Main">
       <div class="space-y-0.5">
         <a href="{% url 'tasks:my_work' %}" class="nav-link" {% if nav_section == 'my_work' %}aria-current="page"{% endif %}>{% icon "inbox" %} My work</a>
+        <a href="{% url 'reports:dashboard' %}" class="nav-link" {% if nav_section == 'dashboard' %}aria-current="page"{% endif %}>{% icon "chart" %} Dashboard</a>
+        <a href="{% url 'reports:weekly' %}" class="nav-link" {% if nav_section == 'reports' %}aria-current="page"{% endif %}>{% icon "report" %} Weekly report</a>
         <a href="{% url 'tasks:task_list' %}" class="nav-link" {% if nav_section == 'tasks' %}aria-current="page"{% endif %}>{% icon "list" %} All tasks</a>
         <a href="{% url 'tasks:project_list' %}" class="nav-link" {% if nav_section == 'projects' %}aria-current="page"{% endif %}>{% icon "folder" %} Projects</a>
         {% if is_manager %}

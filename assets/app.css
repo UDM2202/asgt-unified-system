@@ -200,6 +200,12 @@
   .prose-plain { @apply text-sm leading-relaxed text-ink max-w-[72ch] whitespace-pre-line break-words; }
   .mention { @apply font-medium text-ink bg-mark-soft rounded-sm px-0.5; }
 
+  /* ---------- Chart tooltip (static/js/app.js) ---------- */
+  .chart-tip {
+    @apply fixed z-50 pointer-events-none grid gap-0.5 rounded-md border border-line bg-surface px-2.5 py-2 text-sm text-ink
+      shadow-[var(--shadow-overlay)];
+  }
+
   /* ---------- Board ---------- */
   .board-card { @apply block rounded-md border border-line bg-surface p-2.5 hover:border-line-strong cursor-grab active:cursor-grabbing; }
   .sortable-ghost { @apply opacity-40; }

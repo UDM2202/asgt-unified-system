@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -31,6 +32,7 @@ INSTALLED_APPS = [
     "apps.tasks",
     "apps.integrations",
     "apps.automations",
+    "apps.reports",
 ]
 
 MIDDLEWARE = [
@@ -107,6 +109,10 @@ CELERY_TASK_IGNORE_RESULT = True
 CELERY_TIMEZONE = TIME_ZONE
 CELERY_BEAT_SCHEDULE = {
     "check-overdue-tasks": {"task": "apps.automations.tasks.check_overdue_tasks", "schedule": 15 * 60},
+    "send-weekly-reports": {
+        "task": "apps.reports.tasks.send_weekly_reports",
+        "schedule": crontab(minute=0, hour=8, day_of_week="mon"),
+    },
 }
 
 # Fernet key used to encrypt integration credentials at rest.

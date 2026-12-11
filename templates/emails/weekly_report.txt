@@ -1,0 +1,28 @@
+{% autoescape off %}Hi {{ user.get_short_name }},
+
+Here is the week of {{ r.week_start|date:"j M" }} to {{ r.week_end|date:"j M Y" }}{% if r.product %} for {{ r.product.name }}{% endif %}.
+
+Completed: {{ r.summary.completed }}
+Created: {{ r.summary.created }}
+Open now: {{ r.summary.open }}
+Overdue now: {{ r.summary.overdue }}
+{% if r.completed_by_project %}
+Completed
+{% for project, tasks in r.completed_by_project %}
+{{ project.key }} {{ project.name }}
+{% for t in tasks %}  {{ t.key }}  {{ t.title }}{% if t.assignee %} ({{ t.assignee.full_name }}){% endif %}
+{% endfor %}{% endfor %}{% endif %}{% if r.overdue %}
+Overdue
+{% for t in r.overdue|slice:":15" %}  {{ t.key }}  {{ t.title }}, due {{ t.due_date|date:"j M" }}{% if t.assignee %} ({{ t.assignee.full_name }}){% else %} (unassigned){% endif %}
+{% endfor %}{% if r.overdue|length > 15 %}  and {{ r.overdue|length|add:"-15" }} more
+{% endif %}{% endif %}{% if r.upcoming %}
+Due {{ r.upcoming_from|date:"j M" }} to {{ r.upcoming_to|date:"j M" }}
+{% for t in r.upcoming|slice:":15" %}  {{ t.key }}  {{ t.title }}, due {{ t.due_date|date:"D j M" }}
+{% endfor %}{% if r.upcoming|length > 15 %}  and {{ r.upcoming|length|add:"-15" }} more
+{% endif %}{% endif %}
+The full report, with links to every task:
+{{ site_url }}/reports/weekly/?week={{ r.week_start|date:"Y-m-d" }}
+
+You get this email because "Email me the weekly report" is on in your account settings:
+{{ site_url }}/accounts/profile/
+{% endautoescape %}

@@ -45,6 +45,10 @@ ICONS = {
     "bolt": '<path d="M9 1.75 3.5 9h4l-.75 5.25L12.5 7h-4z"/>',
     "plug": '<path d="M6 2v3M10 2v3M4 5h8v2.5a4 4 0 0 1-8 0zM8 11.5V14"/>',
     "arrow-down": '<path d="M8 3v10M4.5 9.5 8 13l3.5-3.5"/>',
+    "chart": '<path d="M2.5 13.5h11"/><path d="M4.5 13.5v-4M8 13.5v-8M11.5 13.5V8"/>',
+    "report": '<path d="M4 1.75h5.5L12.5 4.75v9.5H4z"/><path d="M9.5 1.75v3h3M6.25 8.25h4M6.25 10.75h4"/>',
+    "download": '<path d="M8 2.5v8M5 7.5l3 3 3-3M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"/>',
+    "chevron-left": '<path d="m9.5 4.5-3.5 3.5 3.5 3.5"/>',
     "user": '<circle cx="8" cy="5.5" r="2.75"/><path d="M2.75 14c.5-2.75 2.6-4.25 5.25-4.25s4.75 1.5 5.25 4.25"/>',
 }
 
@@ -67,6 +71,21 @@ _STATUS_VAR = {
     "in_review": "--s-review",
     "done": "--s-done",
 }
+
+
+# Full class names, so Tailwind finds them when it scans this file.
+_STATUS_BG = {
+    "backlog": "bg-s-backlog",
+    "todo": "bg-s-todo",
+    "in_progress": "bg-s-progress",
+    "in_review": "bg-s-review",
+    "done": "bg-s-done",
+}
+
+
+@register.filter
+def status_bg(status):
+    return _STATUS_BG.get(status, "bg-ink-faint")
 
 
 @register.simple_tag

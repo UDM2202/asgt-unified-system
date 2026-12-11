@@ -1,0 +1,245 @@
+{% with s=summary pq=product.slug %}
+<div class="space-y-5">
+  {# ------------------------------------------------------------ Summary #}
+  <div class="titleblock grid-cols-2 lg:grid-cols-5 gap-px bg-line">
+    <a href="{% url 'tasks:task_list' %}?status=open{% if pq %}&product={{ pq }}{% endif %}" class="tb-cell bg-surface hover:bg-canvas">
+      <span class="tb-label">Open now</span>
+      <span class="block text-xl font-semibold">{{ s.open }}</span>
+      <span class="block text-xs text-ink-faint">{% if s.unassigned %}{{ s.unassigned }} unassigned{% else %}All assigned{% endif %}</span>
+    </a>
+    <a href="{% url 'tasks:task_list' %}?due=overdue{% if pq %}&product={{ pq }}{% endif %}" class="tb-cell bg-surface hover:bg-canvas">
+      <span class="tb-label">Overdue now</span>
+      <span class="block text-xl font-semibold {% if s.overdue %}text-danger{% endif %}">{{ s.overdue }}</span>
+      <span class="block text-xs text-ink-faint">Past their due date</span>
+    </a>
+    <div class="tb-cell bg-surface">
+      <span class="tb-label">Completed</span>
+      <span class="block text-xl font-semibold">{{ s.completed }}</span>
+      <span class="block text-xs text-ink-faint">{{ period.previous_label|capfirst }}: {{ s.completed_prev }}</span>
+    </div>
+    <div class="tb-cell bg-surface">
+      <span class="tb-label">Created</span>
+      <span class="block text-xl font-semibold">{{ s.created }}</span>
+      <span class="block text-xs text-ink-faint">{{ period.label }}</span>
+    </div>
+    <div class="tb-cell bg-surface col-span-2 lg:col-span-1">
+      <span class="tb-label">Median time to complete</span>
+      <span class="block text-xl font-semibold">{{ s.lead_time|default:"None yet" }}</span>
+      <span class="block text-xs text-ink-faint">{% if s.lead_time_n %}From creation, across {{ s.lead_time_n }} task{{ s.lead_time_n|pluralize }}{% else %}Nothing completed in this range{% endif %}</span>
+    </div>
+  </div>
+
+  <div class="grid gap-5 lg:grid-cols-3">
+    {# ------------------------------------------------------------ Throughput #}
+    <figure class="lg:col-span-2 rounded-lg border border-line bg-surface p-4">
+      <figcaption class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h2 class="font-medium">Created and completed, by {{ period.bucket }}</h2>
+        <span class="flex items-center gap-3 text-xs text-ink-muted" aria-hidden="true">
+          <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-ink-faint"></span>Created</span>
+          <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-mark"></span>Completed</span>
+        </span>
+      </figcaption>
+
+      <div class="mt-5 grid grid-cols-[1.75rem_minmax(0,1fr)]">
+        <div class="relative h-44" aria-hidden="true">
+          {% for t in throughput.ticks %}
+          <span class="absolute right-2 translate-y-1/2 text-2xs text-ink-faint num" style="bottom:{{ t.pct|floatformat:2 }}%">{{ t.value }}</span>
+          {% endfor %}
+        </div>
+        <div class="relative h-44">
+          {% for t in throughput.ticks %}
+          <span class="absolute inset-x-0 border-t border-line" style="bottom:{{ t.pct|floatformat:2 }}%" aria-hidden="true"></span>
+          {% endfor %}
+          <div class="absolute inset-0 flex" role="list" aria-label="Tasks created and completed per {{ period.bucket }}">
+            {% for r in throughput.rows %}
+            <div role="listitem" tabindex="0" data-tip
+                 aria-label="{{ r.long_label }}{% if r.is_current %}, so far{% endif %}: {{ r.created }} created, {{ r.completed }} completed"
+                 class="relative flex-1 flex items-end justify-center gap-0.5 rounded-sm outline-none hover:bg-sunken focus-visible:bg-sunken">
+              <span class="w-full max-w-3.5 rounded-t-[4px] bg-ink-faint" style="height:{% if r.created %}max(2px, {{ r.created_pct|floatformat:2 }}%){% else %}0{% endif %}"></span>
+              <span class="w-full max-w-3.5 rounded-t-[4px] bg-mark" style="height:{% if r.completed %}max(2px, {{ r.completed_pct|floatformat:2 }}%){% else %}0{% endif %}"></span>
+              <template data-tip-body>
+                <span class="block text-xs text-ink-muted mb-1">{{ r.long_label }}{% if r.is_current %} (so far){% endif %}</span>
+                <span class="flex items-center gap-2"><span class="w-2.5 h-0.5 rounded-full bg-ink-faint"></span><strong class="num">{{ r.created }}</strong><span class="text-ink-muted">created</span></span>
+                <span class="flex items-center gap-2"><span class="w-2.5 h-0.5 rounded-full bg-mark"></span><strong class="num">{{ r.completed }}</strong><span class="text-ink-muted">completed</span></span>
+              </template>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        <div></div>
+        <div class="flex border-t border-line-strong pt-1.5" aria-hidden="true">
+          {% for r in throughput.rows %}
+          <span class="flex-1 text-center text-2xs {% if r.is_current %}text-ink-muted{% else %}text-ink-faint{% endif %} truncate">{{ r.label }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <details class="mt-3 group">
+        <summary class="list-none inline-flex items-center gap-1 text-xs text-ink-muted cursor-pointer hover:text-ink [&::-webkit-details-marker]:hidden">
+          <span class="transition-transform group-open:rotate-90">{% icon "chevron-right" 12 %}</span> Show as a table
+        </summary>
+        <table class="mt-2 w-full text-xs">
+          <thead><tr class="text-ink-muted text-left"><th class="font-medium py-1">{{ period.bucket|capfirst }}</th><th class="font-medium py-1 text-right">Created</th><th class="font-medium py-1 text-right">Completed</th></tr></thead>
+          <tbody class="divide-y divide-line">
+            {% for r in throughput.rows %}
+            <tr><td class="py-1">{{ r.long_label }}{% if r.is_current %} (so far){% endif %}</td><td class="py-1 text-right num">{{ r.created }}</td><td class="py-1 text-right num">{{ r.completed }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+
+    {# ------------------------------------------------------------ Status #}
+    <figure class="rounded-lg border border-line bg-surface p-4">
+      <figcaption class="flex items-baseline gap-2">
+        <h2 class="font-medium">Open work by status</h2>
+        <span class="text-xs text-ink-faint num">{{ status.total }}</span>
+      </figcaption>
+      {% if status.total %}
+      <div class="mt-5 flex gap-0.5 h-7" role="img"
+           aria-label="{% for part in status.parts %}{{ part.label }} {{ part.count }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+        {% for part in status.parts %}{% if part.count %}
+        <span class="rounded-[4px] min-w-1 {{ part.status|status_bg }}" style="flex-grow:{{ part.count }}" data-tip>
+          <template data-tip-body><strong class="num">{{ part.count }}</strong> <span class="text-ink-muted">{{ part.label|lower }}, {{ part.share|floatformat:0 }}%</span></template>
+        </span>
+        {% endif %}{% endfor %}
+      </div>
+      <ul class="mt-4 space-y-1.5">
+        {% for part in status.parts %}
+        <li>
+          <a href="{% url 'tasks:task_list' %}?status={{ part.status }}{% if pq %}&product={{ pq }}{% endif %}"
+             class="grid grid-cols-[auto_minmax(0,1fr)_auto_2.75rem] items-center gap-2 rounded-sm px-1 -mx-1 h-7 text-sm hover:bg-sunken">
+            <span class="size-2.5 rounded-[2px] {{ part.status|status_bg }}"></span>
+            <span class="truncate">{{ part.label }}</span>
+            <span class="num font-medium">{{ part.count }}</span>
+            <span class="num text-right text-xs text-ink-faint">{{ part.share|floatformat:0 }}%</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="mt-4 text-sm text-ink-muted">No open tasks. Everything in this view is done.</p>
+      {% endif %}
+    </figure>
+  </div>
+
+  <div class="grid gap-5 xl:grid-cols-2 items-start">
+    {# ------------------------------------------------------------ Workload #}
+    <section class="rounded-lg border border-line bg-surface" aria-labelledby="wl-title">
+      <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-4 pt-4 pb-3">
+        <h2 id="wl-title" class="font-medium">Open work by person</h2>
+        <span class="flex items-center gap-3 text-xs text-ink-muted" aria-hidden="true">
+          <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-s-todo"></span>On time</span>
+          <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[2px] bg-danger"></span>Overdue</span>
+        </span>
+      </div>
+      {% if workload %}
+      <div class="grid grid-cols-[minmax(0,1fr)_2.5rem_3.75rem_4.75rem] sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2.5rem_3.75rem_4.75rem] items-center gap-x-3 px-4 pb-1.5 text-xs text-ink-muted" aria-hidden="true">
+        <span>Person</span><span class="hidden sm:block"></span><span class="text-right">Open</span><span class="text-right">Overdue</span><span class="text-right">Completed</span>
+      </div>
+      <ul class="divide-y divide-line border-t border-line">
+        {% for r in workload %}
+        <li>
+          <a href="{% url 'tasks:task_list' %}?status=open&assignee={% if r.user %}{{ r.user.handle }}{% else %}none{% endif %}{% if pq %}&product={{ pq }}{% endif %}"
+             class="grid grid-cols-[minmax(0,1fr)_2.5rem_3.75rem_4.75rem] sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_2.5rem_3.75rem_4.75rem] items-center gap-x-3 px-4 h-10 hover:bg-canvas"
+             aria-label="{% if r.user %}{{ r.user.full_name }}{% else %}Unassigned{% endif %}: {{ r.open }} open, {{ r.overdue }} overdue, {{ r.completed }} completed">
+            <span class="flex items-center gap-2 min-w-0">
+              {% if r.user %}{% avatar r.user 20 %}<span class="truncate">{{ r.user.full_name }}</span>
+              {% else %}<span class="size-5 rounded-full border border-dashed border-line-strong shrink-0"></span><span class="truncate text-ink-muted">Unassigned</span>{% endif %}
+            </span>
+            <span class="hidden sm:flex items-center gap-0.5 h-2.5" aria-hidden="true">
+              {% if r.on_time %}<span class="h-full bg-s-todo last:rounded-r-[4px]" style="width:{{ r.on_time_pct|floatformat:2 }}%"></span>{% endif %}
+              {% if r.overdue %}<span class="h-full bg-danger last:rounded-r-[4px]" style="width:{{ r.overdue_pct|floatformat:2 }}%"></span>{% endif %}
+            </span>
+            <span class="text-right num font-medium">{{ r.open }}</span>
+            <span class="text-right num {% if r.overdue %}text-danger{% else %}text-ink-faint{% endif %}">{{ r.overdue }}</span>
+            <span class="text-right num text-ink-muted">{{ r.completed }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="px-4 py-2.5 border-t border-line text-xs text-ink-faint">Completed counts the {{ period.label|lower }}.</p>
+      {% else %}
+      <p class="px-4 pb-4 text-sm text-ink-muted">No one has open or recently completed work here.</p>
+      {% endif %}
+    </section>
+
+    {# ------------------------------------------------------------ Overdue #}
+    <section class="rounded-lg border border-line bg-surface" aria-labelledby="od-title">
+      <div class="flex items-baseline gap-2 px-4 pt-4 pb-3">
+        <h2 id="od-title" class="font-medium">Overdue tasks</h2>
+        <span class="text-xs text-ink-faint num">{{ s.overdue }}</span>
+        {% if s.overdue %}<a href="{% url 'tasks:task_list' %}?due=overdue&sort=due_date{% if pq %}&product={{ pq }}{% endif %}" class="ml-auto text-xs text-ink-muted hover:text-ink underline underline-offset-2">View all overdue</a>{% endif %}
+      </div>
+      {% if overdue_tasks %}
+      <ul class="divide-y divide-line border-t border-line">
+        {% for t in overdue_tasks %}
+        <li>
+          <a href="{{ t.get_absolute_url }}" class="grid grid-cols-[auto_4.5rem_minmax(0,1fr)_auto_4.5rem] items-center gap-3 px-4 h-10 hover:bg-canvas">
+            {% status_icon t.status %}
+            <span class="key">{{ t.key }}</span>
+            <span class="truncate">{{ t.title }}</span>
+            {% if t.assignee %}<span title="{{ t.assignee.full_name }}">{% avatar t.assignee 20 %}</span>{% else %}<span class="size-5 rounded-full border border-dashed border-line-strong" title="Unassigned"></span>{% endif %}
+            <span class="text-right text-xs num {{ t.due_date|due_tone }}">{{ t.due_date|due_label }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if overdue_more %}<p class="px-4 py-2.5 border-t border-line text-xs text-ink-faint">And {{ overdue_more }} more.</p>{% endif %}
+      {% else %}
+      <p class="px-4 pb-4 text-sm text-ink-muted">Nothing is overdue.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  {# ------------------------------------------------------------ Projects #}
+  <section class="rounded-lg border border-line bg-surface overflow-hidden" aria-labelledby="pj-title">
+    <h2 id="pj-title" class="px-4 pt-4 pb-3 font-medium">Projects</h2>
+    {% if projects %}
+    <div class="overflow-x-auto">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="!bg-surface !pl-4">Project</th>
+            <th class="!bg-surface text-right">Open</th>
+            <th class="!bg-surface text-right">Overdue</th>
+            <th class="!bg-surface text-right whitespace-nowrap">Completed</th>
+            <th class="!bg-surface w-48">Progress</th>
+            <th class="!bg-surface !pr-4">Ends</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in projects %}
+          <tr class="hover:!bg-canvas">
+            <td class="!pl-4">
+              <a href="{{ p.get_absolute_url }}" class="flex items-center gap-2.5 min-w-0">
+                <span class="size-2 rounded-[2px] shrink-0" style="background:{{ p.product.color }}" title="{{ p.product.name }}"></span>
+                <span class="key w-9 shrink-0">{{ p.key }}</span>
+                <span class="truncate font-medium">{{ p.name }}</span>
+              </a>
+            </td>
+            <td class="text-right num">{{ p.open }}</td>
+            <td class="text-right num {% if p.overdue %}text-danger{% else %}text-ink-faint{% endif %}">{{ p.overdue }}</td>
+            <td class="text-right num text-ink-muted">{{ p.done_period }}</td>
+            <td>
+              <span class="flex items-center gap-2">
+                <span class="flex-1 h-1.5 rounded-full bg-sunken overflow-hidden"><span class="block h-full rounded-full bg-s-done" style="width:{{ p.progress|floatformat:2 }}%"></span></span>
+                <span class="w-14 text-right text-xs text-ink-muted num">{{ p.done }}/{{ p.total }}</span>
+              </span>
+            </td>
+            <td class="!pr-4 whitespace-nowrap text-xs num {% if p.past_end %}text-danger{% else %}text-ink-muted{% endif %}">
+              {% if p.end_date %}{{ p.end_date|date:"j M Y" }}{% if p.past_end %} (passed){% endif %}{% else %}<span class="text-ink-faint">Not set</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="px-4 pb-4 text-sm text-ink-muted">No active projects.</p>
+    {% endif %}
+  </section>
+
+  <p class="text-xs text-ink-faint">Counts include subtasks. Completed and Created cover the {{ period.label|lower }}{% if product %} in {{ product.name }}{% endif %}. Updated at {{ generated_at|time:"H:i" }}.</p>
+</div>
+{% endwith %}

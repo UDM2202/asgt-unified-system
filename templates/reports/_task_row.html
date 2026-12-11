@@ -1,0 +1,12 @@
+{% comment %}One task in a report list. Pass `t`, and optionally `when` (right-hand text) and `tone` (its class).{% endcomment %}
+<li>
+  <a href="{{ t.get_absolute_url }}" class="grid grid-cols-[auto_4.5rem_minmax(0,1fr)_auto] sm:grid-cols-[auto_4.5rem_minmax(0,1fr)_9rem_5.5rem] items-center gap-3 px-4 h-10 hover:bg-canvas">
+    {% status_icon t.status %}
+    <span class="key">{{ t.key }}</span>
+    <span class="truncate">{{ t.title }}</span>
+    <span class="hidden sm:flex items-center gap-1.5 min-w-0 text-xs text-ink-muted">
+      {% if t.assignee %}{% avatar t.assignee 18 %}<span class="truncate">{{ t.assignee.full_name }}</span>{% else %}<span class="text-ink-faint">Unassigned</span>{% endif %}
+    </span>
+    <span class="text-right text-xs num {{ tone|default:'text-ink-muted' }}">{{ when }}</span>
+  </a>
+</li>

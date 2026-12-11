@@ -105,6 +105,23 @@ Admins connect services under **Integrations**. Tokens are encrypted in the data
 
 `seed_demo` creates three example rules.
 
+## Dashboard and reports
+
+Everyone has a **Dashboard** and a **Weekly report**. Both count only the products the person can see.
+
+- **Dashboard:** open and overdue work, tasks created and completed over the last 7 days, 4 weeks or 12 weeks,
+  median time from creation to completion, open work by status and by person, overdue tasks, and a health
+  table for active projects. Filter by product. Every chart can be read as a table, and its values show on
+  hover or keyboard focus.
+- **Weekly report:** for any Monday-to-Sunday week, what was completed (grouped by project and person) and
+  what was created, plus what's overdue now and what's due in the following 7 days.
+- **Weekly email:** anyone can turn on "Email me the weekly report" under Account settings. Celery beat sends
+  last week's report every Monday at 08:00 Lagos time.
+- **CSV export:** the All tasks list and each project's list have a "Download as CSV" link that uses the
+  filters currently applied. Cells that a spreadsheet would run as a formula are quoted.
+
+Counts include subtasks. `seed_demo` backdates its tasks over the last 12 weeks so the charts have a history.
+
 ## What's in Phase 1
 
 - Email login, self sign-up with admin approval, email invites, password reset

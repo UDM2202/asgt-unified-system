@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ASGT Hub: an internal ops tool (tasks, automation, reporting) for ASGT's products SDH (Sphere Design Hub) and PREP J.
-Phase 1 (foundation and tasks) and Phase 2 (automations and integrations) are built. Phase 3 is the dashboard and reporting.
+Phase 1 (foundation and tasks), Phase 2 (automations and integrations) and Phase 3 (dashboard and reporting) are built.
 
 ## Commands
 
@@ -36,6 +36,11 @@ The network on the dev machine is slow. Avoid adding Docker images or big packag
   The rule builder is `static/js/rules.js`, fed by `_builder_meta()` in views via `json_script`.
 - `apps/tasks`: `Project`, `Task`, `Label`, `Comment`, `Attachment`. `services.py` performs every write,
   `permissions.py` decides access, `queries.py` handles filtering and the activity timeline.
+- `apps/reports`: read-only. `metrics.py` computes the dashboard and weekly report from `visible_tasks`/`visible_projects`
+  (bucketing happens in Python, in local time). Views are `/dashboard/`, `/reports/weekly/` and `/reports/tasks.csv`
+  (same filters as All tasks). `tasks.send_weekly_reports` runs Monday 08:00 for users with `weekly_report` on.
+  Charts are server-rendered HTML and CSS, with no chart library. A `[data-tip]` element shows its
+  `<template data-tip-body>` as a tooltip (`app.js`), and every chart has a "Show as a table" fallback.
 - `templates/`: `base.html`, `layouts/{app,auth}.html`, `components/`, with one folder per app. Partials start with `_`.
 - `assets/app.css`: Tailwind source with the design tokens. `static/js/app.js`: all client JS.
   `static/vendor`: htmx and SortableJS.

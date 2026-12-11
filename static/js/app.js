@@ -233,6 +233,37 @@
     }
   });
 
+  // ---------------------------------------------------------------- Chart tooltips
+  // An element with [data-tip] shows its <template data-tip-body> on hover and keyboard focus.
+  // The template is rendered (and escaped) by the server, so it is cloned, never parsed from strings.
+  const tip = document.createElement("div");
+  tip.className = "chart-tip";
+  tip.setAttribute("role", "tooltip");
+  tip.hidden = true;
+  function showTip(el) {
+    const body = el.querySelector(":scope > template[data-tip-body]");
+    if (!body) return hideTip();
+    tip.replaceChildren(body.content.cloneNode(true));
+    if (!tip.isConnected) document.body.appendChild(tip);
+    tip.hidden = false;
+    const r = el.getBoundingClientRect();
+    const t = tip.getBoundingClientRect();
+    const left = Math.max(8, Math.min(r.left + r.width / 2 - t.width / 2, window.innerWidth - t.width - 8));
+    const top = r.top - t.height - 8 < 8 ? r.bottom + 8 : r.top - t.height - 8;
+    tip.style.left = left + "px";
+    tip.style.top = top + "px";
+  }
+  function hideTip() { tip.hidden = true; }
+  function onTipEvent(e) {
+    const el = e.target.closest && e.target.closest("[data-tip]");
+    el ? showTip(el) : hideTip();
+  }
+  document.addEventListener("pointerover", onTipEvent);
+  document.addEventListener("focusin", onTipEvent);
+  document.addEventListener("focusout", hideTip);
+  document.addEventListener("htmx:beforeSwap", hideTip);
+  window.addEventListener("scroll", hideTip, true);
+
   // ---------------------------------------------------------------- Boot
   function init(root) {
     initBoard(root);

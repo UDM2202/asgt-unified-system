@@ -50,6 +50,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     phone = models.CharField(
         "WhatsApp number", max_length=20, blank=True, help_text="International format, like +2348012345678."
     )
+    weekly_report = models.BooleanField(
+        "Email me the weekly report",
+        default=False,
+        help_text="Sent on Monday mornings: what was completed last week, what's overdue and what's due next.",
+    )
     products = models.ManyToManyField(
         "products.Product", blank=True, related_name="members", help_text="Products this person can see."
     )

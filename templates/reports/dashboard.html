@@ -1,0 +1,32 @@
+{% extends "layouts/app.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block breadcrumbs %}<span class="font-medium">Dashboard</span>{% endblock %}
+{% block content %}
+<div class="px-4 sm:px-6 py-5 max-w-6xl space-y-5">
+  <form class="flex flex-wrap items-center gap-2" aria-label="Dashboard filters"
+        hx-get="{% url 'reports:dashboard' %}" hx-target="#dashboard-body" hx-push-url="true"
+        hx-trigger="change" hx-indicator="#dashboard-body">
+    <fieldset class="inline-flex items-center gap-0.5 rounded-md bg-sunken p-0.5">
+      <legend class="sr-only">Time range</legend>
+      {% for p in periods %}
+      <label class="inline-flex items-center h-7 px-2.5 rounded-[5px] text-xs font-medium text-ink-muted cursor-pointer select-none
+                    hover:text-ink has-[:checked]:bg-surface has-[:checked]:text-ink has-[:checked]:shadow-[0_1px_2px_rgb(15_22_30/0.08)]
+                    has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
+        <input type="radio" name="period" value="{{ p.slug }}" class="sr-only" {% if p.slug == period.slug %}checked{% endif %}>{{ p.label }}
+      </label>
+      {% endfor %}
+    </fieldset>
+    {% if products|length > 1 %}
+    <label class="sr-only" for="dash-product">Product</label>
+    <select id="dash-product" name="product" class="select !w-auto">
+      <option value="">All products</option>
+      {% for p in products %}<option value="{{ p.slug }}" {% if product.pk == p.pk %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+  </form>
+
+  <div id="dashboard-body" class="transition-opacity duration-150 [&.htmx-request]:opacity-60">
+    {% include "reports/_dashboard_body.html" %}
+  </div>
+</div>
+{% endblock %}

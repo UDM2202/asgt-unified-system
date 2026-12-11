@@ -9,7 +9,11 @@
     </table>
   </div>
   <div class="mt-3 flex items-center justify-between text-xs text-ink-muted">
-    <span class="num">{{ page.paginator.count }} task{{ page.paginator.count|pluralize }}</span>
+    <span class="flex items-center gap-3">
+      <span class="num">{{ page.paginator.count }} task{{ page.paginator.count|pluralize }}</span>
+      <a class="inline-flex items-center gap-1 hover:text-ink" download
+         href="{% url 'reports:tasks_csv' %}{% if show_project %}{% query page=None %}{% else %}{% query page=None project=project.key %}{% endif %}">{% icon "download" 12 %} Download as CSV</a>
+    </span>
     {% if page.has_other_pages %}
     <div class="flex items-center gap-1">
       {% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="{% query page=page.previous_page_number %}">Previous</a>{% endif %}

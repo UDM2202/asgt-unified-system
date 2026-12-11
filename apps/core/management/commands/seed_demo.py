@@ -35,6 +35,18 @@ LABELS = [
     ("content", "#1a7f52"),
     ("infra", "#5b6875"),
 ]
+# Finished work from the past few months, so the dashboard and weekly report have a history to show.
+HISTORY = {
+    "LCE": ["Punching shear check", "Load combination table", "Rebar schedule export", "Unit tests for slab module",
+            "Span/depth ratio warning", "Fix rounding in moment output"],
+    "ONB": ["Welcome email copy", "Sample project for new firms", "Invite teammates step", "Track onboarding drop-off"],
+    "QB": ["Physics 2019 explanations", "Biology 2020 answer review", "English comprehension set B",
+           "Chemistry 2018 diagrams", "Maths 2022 worked solutions", "Government 2021 typo fixes", "Economics 2020 graphs"],
+    "MOB": ["Cache last 3 tests offline", "Crash on Android 10 resume", "Faster question loading", "Dark mode polish",
+            "Push notification opt-in"],
+    "HUB": ["Import tasks from the spreadsheet", "Agree status names", "Set up GitHub webhook", "Write team guide"],
+}
+
 PROJECTS = [
     ("sdh", "LCE", "Load calculation engine", "Beam, column and slab calculations to BS EN 1992.", "manager"),
     ("sdh", "ONB", "Customer onboarding", "First-run experience for new engineering firms.", "admin"),
@@ -113,10 +125,35 @@ class Command(BaseCommand):
             projects = self._projects(people)
             self._rules(people)
             self._tasks(people, labels, projects)
+            self._history(people, projects)
 
         self.stdout.write(self.style.SUCCESS("Demo data ready. Log in with any of these:"))
         for key, name, role, _ in PEOPLE:
             self.stdout.write(f"  {key + '@' + DEMO_DOMAIN:<28} {role.label:<8} password: {password}")
+
+    def _history(self, people, projects):
+        """Spread work over the last 12 weeks. Bulk updates on purpose: these timestamps can't be set via services."""
+        now = timezone.now()
+        current = list(Task.objects.values_list("pk", "status"))
+        assignees = [people["staff"], people["manager"], people["admin"], people["staff"]]
+        for key, titles in HISTORY.items():
+            for title in titles:
+                task = services.create_task(
+                    people["manager"], project=projects[key], title=title, status=Task.Status.DONE,
+                    priority=random.choice(["low", "medium", "medium", "high"]), assignee=random.choice(assignees),
+                )
+                # Skewed towards recent weeks, the way a team picking up a new tool looks.
+                done_ago = datetime.timedelta(days=int(84 * random.random() ** 1.6), hours=random.randint(0, 9))
+                took = datetime.timedelta(days=random.choice([0, 1, 1, 2, 3, 4, 6, 9, 14]), hours=random.randint(2, 20))
+                Task.objects.filter(pk=task.pk).update(created_at=now - done_ago - took, completed_at=now - done_ago)
+
+        # The current tasks were opened over the last six weeks.
+        for pk, status in current:
+            created = now - datetime.timedelta(days=random.randint(3, 45), hours=random.randint(0, 9))
+            fields = {"created_at": created}
+            if status == Task.Status.DONE:
+                fields["completed_at"] = created + (now - created) * random.uniform(0.3, 0.95)
+            Task.objects.filter(pk=pk).update(**fields)
 
     def _reset(self):
         AutomationRun.objects.all().delete()
